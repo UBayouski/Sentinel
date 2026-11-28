@@ -4,7 +4,7 @@ import { PAGE_RESOLVERS, type PageLookup } from "./confluence";
 import { applyFinding, dismissFinding } from "./fixes";
 import { getIssueChecks, getPageChecks } from "./store";
 import { queueCurrentStateCheck } from "./trigger";
-import { teamworkGraphResolver } from "./twg";
+import { pagePeople, relatedIssuesResolver, teamworkGraphResolver, type GraphPageRef, type PagePeople } from "./twg";
 import type { PageCheck } from "./types";
 
 // Rovo "Doc Steward" actions. Inputs arrive as top-level payload fields; payload.context says
@@ -31,14 +31,30 @@ function withContext(payload: ActionPayload, context?: ActionContext): ActionPay
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 
-/** The agent runs as a user, so it can add the user-only Teamwork Graph finder. */
+/**
+ * The agent runs as a user, so it can add the user-only Teamwork Graph finders: pages linked to
+ * the issue, and pages linked to its parent, children and linked issues (ranked last).
+ */
 async function findPages(issueKey: string) {
-  const { refs, errors } = await resolveLinkedContent<PageLookup>({ issueKey }, [...PAGE_RESOLVERS, teamworkGraphResolver], {
-    limit: 8,
-  });
+  const { refs, errors } = await resolveLinkedContent<PageLookup>(
+    { issueKey },
+    [...PAGE_RESOLVERS, teamworkGraphResolver, relatedIssuesResolver],
+    { limit: 8 },
+  );
   for (const e of errors) console.warn(`[agent] finder ${e.resolver} failed`, String(e.error));
   console.log(`[agent] ${issueKey}: pages`, refs.map((r) => `${r.id} via ${r.via.join("+")}`));
-  return refs;
+  return refs as ((typeof refs)[number] & Pick<GraphPageRef, "relatedKey">)[];
+}
+
+/** Owners and contributors of pages with findings, from Teamwork Graph. */
+async function peopleFor(checks: PageCheck[]): Promise<Map<string, PagePeople>> {
+  const ids = [...new Set(checks.filter((c) => c.findings.length).map((c) => c.pageId))];
+  const found = await Promise.all(ids.map(async (id) => [id, await pagePeople(id)] as const));
+  return new Map(found.filter((e): e is readonly [string, PagePeople] => Boolean(e[1])));
+}
+
+function names(people: PagePeople["owners"]) {
+  return people.map((p) => p.name ?? p.accountId);
 }
 
 function issueFrom(p: ActionPayload): string | undefined {
@@ -51,7 +67,7 @@ function pageFrom(p: ActionPayload): string | undefined {
 }
 
 /** Compact, model-friendly view of stored checks. */
-function describe(checks: PageCheck[]) {
+function describe(checks: PageCheck[], people = new Map<string, PagePeople>()) {
   return checks.map((c) => ({
     pageId: c.pageId,
     pageTitle: c.pageTitle,
@@ -59,6 +75,9 @@ function describe(checks: PageCheck[]) {
     issueKey: c.issueKey,
     checkedAt: c.checkedAt,
     status: c.findings.length ? `${c.findings.length} section(s) may be outdated` : "up to date",
+    ...(people.get(c.pageId)
+      ? { owners: names(people.get(c.pageId)!.owners), contributors: names(people.get(c.pageId)!.contributors).slice(0, 5) }
+      : {}),
     findings: c.findings.map((f) => ({
       sectionId: f.sectionId,
       section: f.heading ?? "intro",
@@ -87,15 +106,23 @@ async function findStaleDocsImpl(input: ActionPayload, ctx?: ActionContext) {
     const checked = new Set(checks.map((c) => c.pageId));
     return {
       issueKey,
-      pages: describe(checks),
+      pages: describe(checks, await peopleFor(checks)),
       // Found but never checked: unknown state, NOT up to date.
       notCheckedYet: refs
         .filter((r) => !checked.has(r.id))
-        .map((r) => ({ pageId: r.id, title: r.title, url: r.url, foundVia: r.via, status: "not checked yet" })),
+        .map((r) => ({
+          pageId: r.id,
+          title: r.title,
+          url: r.url,
+          foundVia: r.via,
+          ...(r.relatedKey ? { linkedToRelatedIssue: r.relatedKey } : {}),
+          status: "not checked yet",
+        })),
     };
   }
   if (pageId) {
-    return { pageId, pages: describe(await getPageChecks(pageId, api.asUser())) };
+    const checks = await getPageChecks(pageId, api.asUser());
+    return { pageId, pages: describe(checks, await peopleFor(checks)) };
   }
   return { error: "Tell me which Jira issue (for example PAY-1) or open the page or issue you mean." };
 }

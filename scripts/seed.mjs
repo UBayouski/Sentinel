@@ -30,9 +30,17 @@ const ORIGINAL_DESCRIPTION =
 const CHANGED_DESCRIPTION =
   "Acceptance criteria: failed card payments are NOT retried automatically. The customer gets an email with a link to retry manually. Support is alerted after the first failure.";
 
+// The epic above PAY-1, for the Teamwork Graph "docs of related issues" demo: change the epic,
+// and the graph reaches the spec page through its child issue.
+const EPIC_ORIGINAL =
+  "Goal: recover more failed card payments. Scope: automatic retries with exponential backoff; customers are emailed only after the last retry fails.";
+const EPIC_CHANGED =
+  "Goal: recover more failed card payments. Scope change: automatic retries are dropped. Customers are emailed right after the first failure with a link to retry themselves, and refunds for failed renewals are issued automatically.";
+
 const mode = process.argv[2] ?? "--seed";
 if (mode === "--change") await setDescription(CHANGED_DESCRIPTION, "changed");
 else if (mode === "--reset") await setDescription(ORIGINAL_DESCRIPTION, "reset");
+else if (mode === "--change-epic") await setEpicDescription(EPIC_CHANGED, "changed");
 else await seed();
 
 // ---------------------------------------------------------------------------
@@ -107,6 +115,28 @@ async function seed() {
     log(`linked ${state.issueKey} → page ${state.pageId}`);
   }
 
+  // 6. Epic above the issue (Teamwork Graph two-hop demo)
+  if (!state.epicKey) {
+    const types = await api("GET", `/rest/api/3/issue/createmeta/${PROJECT}/issuetypes`);
+    const epicType = (types.issueTypes ?? types.values ?? []).find((t) => t.name === "Epic");
+    if (!epicType) {
+      log(`no Epic issue type in ${PROJECT}; skipped the epic demo`);
+    } else {
+      const epic = await api("POST", "/rest/api/3/issue", {
+        fields: {
+          project: { key: PROJECT },
+          issuetype: { id: epicType.id },
+          summary: "Failed payments overhaul",
+          description: adfDoc([para(EPIC_ORIGINAL)]),
+        },
+      });
+      await api("PUT", `/rest/api/3/issue/${state.issueKey}`, { fields: { parent: { key: epic.key } } });
+      state.epicKey = epic.key;
+      save();
+      log(`created epic ${epic.key} as the parent of ${state.issueKey}`);
+    }
+  } else log(`epic ${state.epicKey} exists`);
+
   console.log(`
 Done.
   Issue: https://${SITE}/browse/${state.issueKey}
@@ -115,10 +145,20 @@ Done.
 Next: node scripts/seed.mjs --change   (then open the page → "Doc freshness" in the byline)`);
 }
 
+async function setEpicDescription(text, label) {
+  if (!state.epicKey) throw new Error("No epic yet: run the seed first (it needs an Epic issue type).");
+  await api("PUT", `/rest/api/3/issue/${state.epicKey}`, { fields: { description: adfDoc([para(text)]) } });
+  log(`${label} description of epic ${state.epicKey}`);
+  if (label === "changed") {
+    console.log(`Open https://${SITE}/browse/${state.epicKey} → Apps → Docs affected by this issue → "Docs of related issues" → Check.`);
+  }
+}
+
 async function setDescription(text, label) {
   if (!state.issueKey) throw new Error("Run the seed first.");
   await api("PUT", `/rest/api/3/issue/${state.issueKey}`, { fields: { description: adfDoc([para(text)]) } });
   log(`${label} description of ${state.issueKey}`);
+  if (label === "reset" && state.epicKey) await setEpicDescription(EPIC_ORIGINAL, "reset");
   if (label === "reset" && state.pageId) {
     // Undo fixes applied during a demo, as a new page version.
     const page = await api("GET", `/wiki/api/v2/pages/${state.pageId}`);

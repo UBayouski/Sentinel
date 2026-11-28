@@ -1,10 +1,86 @@
 import React, { useCallback, useEffect, useState } from "react";
-import ForgeReconciler, { Button, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text } from "@forge/react";
-import { call } from "./api";
+import ForgeReconciler, { Button, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text } from "@forge/react";
+import { call, type RelatedDoc } from "./api";
 import type { PageCheck } from "../types";
 
-/** Jira issue panel: which docs this issue affected, and their status. */
+/** Jira issue panel: which docs this issue affected, plus docs of related issues (Teamwork Graph). */
 function App() {
+  return (
+    <Stack space="space.300">
+      <AffectedDocs />
+      <RelatedDocs />
+    </Stack>
+  );
+}
+
+/**
+ * Pages linked to this issue's parent, children and linked issues, found two hops away in
+ * Teamwork Graph. Sentinel doesn't check them automatically (the graph only answers as a user),
+ * so offer a check against this issue.
+ */
+function RelatedDocs() {
+  const [pages, setPages] = useState<RelatedDoc[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await call("getRelatedDocs");
+      setPages(res.pages);
+      setError(res.error ?? null);
+    } catch {
+      setPages([]);
+      setError("Couldn't load related docs.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (!pages) return null;
+  if (error) return <Text size="small" color="color.text.subtlest">{error}</Text>;
+  if (pages.length === 0) return null;
+
+  const unchecked = pages.filter((p) => !p.checked);
+  const check = async () => {
+    setBusy(true);
+    const res = await call("checkRelatedDocs", { pageIds: unchecked.map((p) => p.id) });
+    setStatus(res.ok ? "Check started. Results appear above in about a minute (press Refresh)." : res.reason ?? "Couldn't start the check.");
+    setBusy(false);
+  };
+
+  return (
+    <Stack space="space.100">
+      <Heading size="xsmall">Docs of related issues</Heading>
+      <Text size="small" color="color.text.subtle">
+        Found with Teamwork Graph: pages linked to this issue's parent, child and linked issues. A change here may
+        make them outdated too.
+      </Text>
+      {pages.map((p) => (
+        <Inline key={p.id} space="space.100" alignBlock="center">
+          {p.url ? <Link href={p.url}>{p.title ?? `Page ${p.id}`}</Link> : <Text>{p.title ?? `Page ${p.id}`}</Text>}
+          {p.relatedKey && <Lozenge>{`via ${p.relatedKey}`}</Lozenge>}
+          {p.checked ? <Lozenge appearance="success">Checked</Lozenge> : <Lozenge>Not checked</Lozenge>}
+        </Inline>
+      ))}
+      {status ? (
+        <Text size="small">{status}</Text>
+      ) : (
+        unchecked.length > 0 && (
+          <Inline>
+            <Button spacing="compact" isDisabled={busy} onClick={() => void check()}>
+              {busy ? "Starting…" : `Check ${unchecked.length} against this issue`}
+            </Button>
+          </Inline>
+        )
+      )}
+    </Stack>
+  );
+}
+
+function AffectedDocs() {
   const [checks, setChecks] = useState<PageCheck[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

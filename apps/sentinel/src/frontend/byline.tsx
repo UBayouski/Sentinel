@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useState } from "react";
-import ForgeReconciler, { SectionMessage, Spinner, Text, useProductContext } from "@forge/react";
+import ForgeReconciler, { SectionMessage, Spinner, Stack, Text, useProductContext } from "@forge/react";
 import { call } from "./api";
 import type { PageCheck } from "../types";
+import type { PagePeople } from "../twg";
+import { PeopleLine } from "./people";
 import { ReviewList } from "./review-list";
 
 /** Confluence byline popup: outdated sections on this page and their fixes. */
 function App() {
   const context = useProductContext();
   const [checks, setChecks] = useState<PageCheck[] | null>(null);
+  const [people, setPeople] = useState<PagePeople | undefined>();
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -15,6 +18,7 @@ function App() {
       const res = await call("getPageFindings");
       setError(res.error ?? null);
       setChecks(res.checks);
+      setPeople(res.people);
     } catch {
       setError("Couldn't load findings. Try again in a moment.");
       setChecks([]);
@@ -43,7 +47,12 @@ function App() {
     );
   }
 
-  return <ReviewList checks={checks} onChanged={load} />;
+  return (
+    <Stack space="space.200">
+      <PeopleLine people={people} />
+      <ReviewList checks={checks} onChanged={load} />
+    </Stack>
+  );
 }
 
 ForgeReconciler.render(

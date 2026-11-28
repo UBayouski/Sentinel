@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import ForgeReconciler, { Button, Inline, SectionMessage, Stack, Text, useProductContext } from "@forge/react";
 import { call } from "./api";
 import type { PageCheck } from "../types";
+import type { PagePeople } from "../twg";
+import { PeopleLine } from "./people";
 import { ReviewList } from "./review-list";
 
 /**
@@ -11,11 +13,14 @@ import { ReviewList } from "./review-list";
 function App() {
   const context = useProductContext();
   const [checks, setChecks] = useState<PageCheck[]>([]);
+  const [people, setPeople] = useState<PagePeople | undefined>();
   const [open, setOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setChecks((await call("getPageFindings")).checks);
+      const res = await call("getPageFindings");
+      setChecks(res.checks);
+      setPeople(res.people);
     } catch {
       setChecks([]); // The byline popup reports errors; the banner just stays hidden.
     }
@@ -31,7 +36,8 @@ function App() {
   if (findings.length === 0) return null;
 
   const issues = [...new Set(checks.filter((c) => c.findings.length).map((c) => c.issueKey))];
-  const sections = findings.map(({ finding }) => finding.heading ?? "Intro");
+  // A section flagged by two issues is listed once.
+  const sections = [...new Set(findings.map(({ finding }) => finding.heading ?? "Intro"))];
 
   return (
     <SectionMessage
@@ -40,6 +46,7 @@ function App() {
     >
       <Stack space="space.150">
         <Text>{sections.join(" · ")}</Text>
+        <PeopleLine people={people} />
         {open && <ReviewList checks={checks} onChanged={load} showHeading={false} />}
         <Inline>
           <Button appearance={open ? "subtle" : "primary"} onClick={() => setOpen(!open)}>

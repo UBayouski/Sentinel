@@ -195,6 +195,7 @@ permissions:
     - storage:app
     - read:graph:issue:jira
     - read:graph:page:confluence
+    - read:graph:user:atlassian
 
 app:
   runtime:

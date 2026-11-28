@@ -66,18 +66,22 @@ pnpm typecheck
 
 `context-diff` has its own repo (`../context-diff` → github.com/UBayouski/context-diff, with CI) and is published on npm. The app depends on it as `"context-diff": "^0.1.0"`. To change the library: edit it in its repo, bump the version, `npm publish`, then update the version here.
 
-## Teamwork Graph finder (one-time setup)
+## Teamwork Graph (one-time setup)
 
-New apps can't send raw Cypher, so the issue ↔ page queries (both link directions) are registered once as persisted queries. Registration only accepts a logged-in browser session (API tokens are rejected), and you must be a contributor on the app.
+Sentinel uses the graph for three things (`apps/sentinel/src/twg.ts`):
+
+| Variable | What it finds |
+|---|---|
+| `TWG_ISSUE_PAGES_QUERY` | Pages linked to the issue (both link directions) |
+| `TWG_RELATED_PAGES_QUERY` | Pages linked to the issue's parent, children, linked and blocking issues (two hops). Shown in the issue panel as "Docs of related issues", and used by Doc Steward and MCP |
+| `TWG_PAGE_PEOPLE_QUERY` | A page's owners and contributors, shown next to findings as the people to ask |
+
+New apps can't send raw Cypher, so these are registered once as persisted queries. Registration only accepts a logged-in browser session (API tokens are rejected), and you must be a contributor on the app.
 
 1. Open your site (https://<site>.atlassian.net) in the browser, then DevTools → Console.
-2. Paste `scripts/register-twg-queries.js` and press Enter. It registers both queries for this app and prints the next command.
-3. Run the printed command, then redeploy:
-   ```sh
-   cd apps/sentinel
-   forge variables set -e development TWG_ISSUE_PAGES_QUERY <key1>,<key2>
-   forge deploy -e development
-   ```
-   New keys take about a minute to become usable (until then the graph answers `QUERY_NOT_FOUND`).
+2. Paste `scripts/register-twg-queries.js` and press Enter. It registers every query for both apps (the judged app and the Marketplace copy) and prints the `forge variables set` commands.
+3. Run the printed commands (add `-e development` versions for the demo site), then redeploy. New keys take about a minute to become usable (until then the graph answers `QUERY_NOT_FOUND`).
+
+Registered queries can't be edited: changing the Cypher means a new key. A unit test checks that the script and `TWG_CYPHER` in `twg.ts` match.
 
 Notes: the graph API is Preview and works only as a user, so the finder runs from the Rovo agent (`find-stale-docs`, `check-docs-now`), and pages it finds are passed to the worker in the check job. Scopes: `read:graph:issue:jira`, `read:graph:page:confluence`. Failures often return HTTP 200 with `errors`; the finder treats those as errors and the other finders still run.

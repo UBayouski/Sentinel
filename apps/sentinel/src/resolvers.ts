@@ -2,6 +2,8 @@ import api from "@forge/api";
 import Resolver from "@forge/resolver";
 import { applyFinding, dismissFinding, type FixRequest } from "./fixes";
 import { getIssueChecks, getPageChecks } from "./store";
+import { queueCurrentStateCheck } from "./trigger";
+import { findRelatedPages, pagePeople } from "./twg";
 
 const resolver = new Resolver();
 
@@ -14,9 +16,41 @@ resolver.define("getPageFindings", async ({ context }) => {
     console.warn("[ui] getPageFindings: no page id in context", Object.keys((context as Ctx).extension ?? {}));
     return { checks: [], error: "Couldn't tell which page this is." };
   }
-  const checks = await getPageChecks(String(pageId), api.asUser());
-  console.log(`[ui] getPageFindings ${pageId}: ${checks.length} check(s)`);
-  return { checks: checks.filter((c) => c.findings.length > 0) };
+  const checks = (await getPageChecks(String(pageId), api.asUser())).filter((c) => c.findings.length > 0);
+  console.log(`[ui] getPageFindings ${pageId}: ${checks.length} check(s) with findings`);
+  // Who can fix it, from Teamwork Graph. Only looked up when there's something to fix.
+  const people = checks.length ? await pagePeople(String(pageId)) : null;
+  return { checks, ...(people ? { people } : {}) };
+});
+
+/**
+ * Pages linked to this issue's parent, children and linked issues (Teamwork Graph, two hops),
+ * with whether this issue has checked them yet.
+ */
+resolver.define("getRelatedDocs", async ({ context }) => {
+  const key = (context as Ctx).extension?.issue?.key;
+  if (!key) return { pages: [], error: "Couldn't tell which issue this is." };
+  try {
+    const refs = await findRelatedPages(key);
+    const checked = new Set((await getIssueChecks(key, api.asUser(), refs.map((r) => r.id))).map((c) => c.pageId));
+    const pages = refs.map((r) => ({ ...r, checked: checked.has(r.id) }));
+    console.log(`[ui] getRelatedDocs ${key}:`, pages.map((p) => `${p.id}<-${p.relatedKey} checked=${p.checked}`));
+    return { pages };
+  } catch (e) {
+    console.warn(`[ui] getRelatedDocs ${key} failed`, String(e));
+    return { pages: [], error: "Teamwork Graph couldn't be reached. Try again in a moment." };
+  }
+});
+
+/** Check the related pages against this issue's current summary and description. */
+resolver.define("checkRelatedDocs", async ({ context, payload }) => {
+  const key = (context as Ctx).extension?.issue?.key;
+  const pageIds = ((payload as { pageIds?: unknown }).pageIds ?? []) as unknown[];
+  const ids = pageIds.map(String).filter((id) => /^\d+$/.test(id)).slice(0, 8);
+  if (!key || ids.length === 0) return { ok: false, reason: "Nothing to check." };
+  const res = await queueCurrentStateCheck(key, ids);
+  console.log(`[ui] checkRelatedDocs ${key}`, ids, res);
+  return res;
 });
 
 /** Pages affected by the current issue (Jira installation). Only pages the user can read come back. */

@@ -61,6 +61,13 @@ You should see:
 - **Review suggested fixes** (or **Doc freshness** under the title): for each section, why it is outdated, the current text (struck through) and a suggested replacement, with **Apply**, **Edit** and **Dismiss**, plus **Apply all** for plain-text sections.
 - **Apply** creates a new page version under your name and changes only that section. If someone edited the section after the check, Sentinel refuses to overwrite it.
 - **In Jira**, the issue's **Apps** button (under the title) → **Docs affected by this issue** lists the page and its status.
+- **Who can fix it:** the banner and popup show the page's owner and contributors, found with Teamwork Graph.
+
+### Teamwork Graph: docs of related issues (optional, 2 minutes)
+
+1. Create an **Epic** in the same project (e.g. `Failed payments overhaul`) and make your issue its child (**Parent** field on the issue).
+2. Open the epic → **Apps** → **Docs affected by this issue**. Under **Docs of related issues**, Sentinel lists the spec page *via PAY-1*: Teamwork Graph found it two hops away (epic → child issue → page), although the page never mentions the epic. It may take a few minutes for the graph to see a new parent link.
+3. Edit the epic's description (e.g. "automatic retries are dropped; customers retry themselves"), press **Check 1 against this issue**, wait a minute and press **Refresh**.
 
 ## 4. Doc Steward (Rovo agent)
 
