@@ -38,9 +38,12 @@ Teams change requirements in Jira every day, and the Confluence spec quietly goe
 ## Assets to produce
 | Asset | Size |
 |---|---|
-| Logo | 144×144 PNG |
-| Banner | 1120×548 |
-| 3 highlight screenshots | 1840×900, plus 580×330 crops |
+| Logo | 144×144 PNG (done: `docs/assets/logo-144.png`) |
+| Banner | 1120×548 (done: `docs/assets/banner-1120x548.png`, source `docs/assets/banner.html`) |
+| 3 highlight screenshots | 1840×900, plus 580×330 crops (to do) |
+
+Re-render the banner after editing `banner.html` (from `sentinel/`):
+`chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1120,548 --screenshot=docs/assets/banner-1120x548.png docs/assets/banner.html`
 
 ## Links
 - Documentation: docs/judges.md (publish as a public page, e.g. GitHub Pages)

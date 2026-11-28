@@ -1,6 +1,6 @@
 # Stale Doc Sentinel privacy policy
 
-_Last updated: November 2026. Publisher: Uladzislau Bayouski, contact: uladzislaubayouski@gmail.com._
+_Last updated: November 2026. Publisher: Uladzislau Bayouski, contact: support@bayouski.net._
 
 Stale Doc Sentinel ("the app") is an Atlassian Forge app for Jira and Confluence. It runs entirely on Atlassian's Forge platform. The publisher operates no servers of its own and receives no customer data.
 
@@ -31,4 +31,4 @@ All of this stays in Atlassian's cloud for your site, under Atlassian's data res
 
 ## Contact
 
-Questions or requests: uladzislaubayouski@gmail.com.
+Questions or requests: support@bayouski.net.

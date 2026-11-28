@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- Marketplace banner source, 1120x548. Render: see the command in docs/marketplace-listing.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stale Doc Sentinel banner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1120px; height: 548px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    color: #fff;
+    background:
+      radial-gradient(900px 520px at 88% 8%, rgba(88, 160, 255, .55), transparent 62%),
+      radial-gradient(700px 480px at 6% 110%, rgba(6, 40, 110, .9), transparent 60%),
+      linear-gradient(135deg, #1B63D6 0%, #0C4FB8 46%, #083A8C 100%);
+    position: relative;
+  }
+  /* faint grid, like ruled paper */
+  body::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size: 100% 34px;
+  }
+
+  .copy { position: absolute; left: 68px; top: 84px; width: 500px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand svg { width: 60px; height: 60px; filter: drop-shadow(0 6px 14px rgba(3, 24, 70, .45)); }
+  .brand span { font-size: 25px; font-weight: 600; letter-spacing: -.2px; }
+  h1 {
+    margin-top: 40px; font-size: 49px; line-height: 1.09; font-weight: 700; letter-spacing: -1.3px;
+  }
+  h1 em { font-style: normal; color: #FFC561; }
+  p.sub { margin-top: 22px; font-size: 20.5px; line-height: 1.45; color: #D5E5FF; max-width: 440px; }
+  .tags { margin-top: 34px; display: flex; gap: 10px; }
+  .tags span {
+    font-size: 14.5px; font-weight: 600; padding: 7px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.24); color: #EAF2FF;
+  }
+
+  /* right side: the product moment */
+  .scene { position: absolute; left: 610px; top: 0; width: 510px; height: 548px; }
+
+  .issue {
+    position: absolute; left: -14px; top: 44px; width: 286px; padding: 14px 16px; white-space: nowrap;
+    background: #fff; color: #172B4D; border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(3, 24, 70, .38);
+    transform: rotate(-3deg);
+  }
+  .issue .key { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #0C4FB8; }
+  .issue .key i { width: 16px; height: 16px; border-radius: 4px; background: #2D7BEA; display: inline-block; }
+  .issue .field { margin-top: 9px; font-size: 12px; font-weight: 600; color: #626F86; text-transform: uppercase; letter-spacing: .5px; }
+  .issue .diff { margin-top: 6px; font-size: 14.5px; line-height: 1.5; }
+  .issue del { color: #AE2E24; background: #FFECEB; text-decoration: line-through; padding: 1px 5px; border-radius: 4px; }
+  .issue ins { color: #216E4E; background: #DCFFF1; text-decoration: none; padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+
+  .page {
+    position: absolute; left: 96px; top: 172px; width: 372px; height: 440px; padding: 24px 26px 0;
+    background: #fff; color: #172B4D; border-radius: 16px 16px 0 0;
+    box-shadow: 0 30px 70px rgba(3, 24, 70, .5);
+    transform: rotate(2deg);
+  }
+  .page .title { font-size: 19px; font-weight: 700; letter-spacing: -.2px; }
+  .page .meta { margin-top: 6px; font-size: 12px; color: #626F86; display: flex; align-items: center; gap: 7px; }
+  .page .meta b { color: #A54800; background: #FFF4D6; border: 1px solid #F5A524; border-radius: 999px; padding: 2px 9px; font-weight: 700; }
+  .line { height: 9px; border-radius: 5px; background: #DDE6F3; margin-top: 11px; }
+  .line.h { height: 12px; width: 44%; background: #B3C7E6; margin-top: 24px; }
+
+  .stale {
+    margin: 20px -12px 0; padding: 13px 14px 14px; border-radius: 12px;
+    background: #FFF8E6; border: 2px solid #F5A524;
+  }
+  .stale .label { font-size: 11.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #A54800; }
+  .stale .text { margin-top: 7px; font-size: 14.5px; line-height: 1.45; }
+  .stale .text mark { background: #FFD98A; color: inherit; padding: 1px 4px; border-radius: 4px; }
+  .fix { margin-top: 11px; padding: 10px 12px; border-radius: 9px; background: #fff; border: 1px solid #E3D5B0; font-size: 14px; line-height: 1.45; }
+  .fix small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #216E4E; margin-bottom: 3px; }
+  .fix { white-space: nowrap; }
+  .fix ins { text-decoration: none; background: #DCFFF1; color: #164B35; padding: 1px 4px; border-radius: 4px; font-weight: 600; }
+  .actions { margin-top: 12px; display: flex; gap: 8px; }
+  .btn { font-size: 13px; font-weight: 700; padding: 7px 15px; border-radius: 7px; }
+  .btn.primary { background: #0C4FB8; color: #fff; }
+  .btn.ghost { background: #F1F2F4; color: #44546F; }
+
+  .arrow { position: absolute; left: 30px; top: 176px; width: 110px; height: 150px; }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="30" fill="#fff"/>
+        <path d="M38 24h44l22 22v70a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6V30a6 6 0 0 1 6-6z" fill="#2D7BEA"/>
+        <path d="M82 24v16a6 6 0 0 0 6 6h16z" fill="#0C4FB8"/>
+        <rect x="44" y="56" width="40" height="7" rx="3.5" fill="#CFE1FD"/>
+        <rect x="44" y="72" width="48" height="9" rx="4.5" fill="#F5A524"/>
+        <rect x="44" y="90" width="30" height="7" rx="3.5" fill="#CFE1FD"/>
+        <circle cx="101" cy="103" r="23" fill="#fff"/>
+        <circle cx="101" cy="103" r="18" fill="#FFF4D6" stroke="#F5A524" stroke-width="4"/>
+        <path d="M101 93v11l7 5" fill="none" stroke="#0C4FB8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Stale Doc Sentinel</span>
+    </div>
+    <h1>Catch the docs a Jira change <em>made wrong.</em></h1>
+    <p class="sub">See which Confluence sections are out of date and why, then fix them in one click.</p>
+    <div class="tags"><span>Jira</span><span>Confluence</span><span>Rovo agent</span><span>MCP</span></div>
+  </div>
+
+  <div class="scene">
+    <div class="page">
+      <div class="title">Payments spec</div>
+      <div class="meta"><b>1 section out of date</b> checked 2 min ago</div>
+      <div class="line h"></div>
+      <div class="line" style="width:96%"></div>
+      <div class="line" style="width:82%"></div>
+      <div class="stale">
+        <div class="label">Out of date · PAY-1 changed</div>
+        <div class="text">Refunds are processed within <mark>14 days</mark>.</div>
+        <div class="fix"><small>Suggested fix</small>Refunds are processed within <ins>5 business days</ins>.</div>
+        <div class="actions"><span class="btn primary">Apply</span><span class="btn ghost">Edit</span><span class="btn ghost">Dismiss</span></div>
+      </div>
+      <div class="line h"></div>
+      <div class="line" style="width:90%"></div>
+    </div>
+
+    <div class="issue">
+      <div class="key"><i></i>PAY-1</div>
+      <div class="field">Acceptance criteria</div>
+      <div class="diff">Refund within <del>14 days</del> <ins>5 business days</ins></div>
+    </div>
+
+    <svg class="arrow" viewBox="0 0 110 150" fill="none">
+      <path d="M30 6 C 4 60, 10 120, 66 146" stroke="#FFC561" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 9"/>
+      <path d="M50 148 L69 147 L60 131" stroke="#FFC561" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</body>
+</html>
