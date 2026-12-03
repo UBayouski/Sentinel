@@ -71,7 +71,23 @@ export const cqlResolver: Resolver<PageLookup> = {
 };
 
 export function mentionsKey(text: string, key: string): boolean {
-  return new RegExp(`(^|[^A-Za-z0-9-])${key.replace(/[-]/g, "\\-")}(?![0-9])`).test(text);
+  const escaped = key.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");
+  return new RegExp(`(^|[^A-Za-z0-9-])${escaped}(?![0-9])`).test(text);
+}
+
+/**
+ * Whether the current user can open the page. The page finders search as the app, so anything
+ * they return is filtered through this before it reaches a user.
+ */
+export async function userCanViewPage(pageId: string): Promise<boolean> {
+  const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}`);
+  return res.ok;
+}
+
+/** Keep only the items whose page the current user can open. */
+export async function visibleToUser<T extends { id: string }>(items: T[]): Promise<T[]> {
+  const allowed = await Promise.all(items.map((i) => userCanViewPage(i.id).catch(() => false)));
+  return items.filter((_, n) => allowed[n]);
 }
 
 export async function getPage(pageId: string, as: Fetcher = api.asApp()): Promise<Page> {

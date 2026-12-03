@@ -3,6 +3,7 @@ import { patchSection, splitSections } from "context-diff";
 import { getPage, updatePage } from "./confluence";
 import { hash } from "./hash";
 import { getPageCheck, removeFinding } from "./store";
+import { MAX_FIX_TEXT, issueKeyOf, pageIdOf, sectionIdOf } from "./validate";
 
 export interface FixRequest {
   pageId: string;
@@ -13,11 +14,29 @@ export interface FixRequest {
 }
 export type FixResult = { ok: true; page: string; section: string } | { ok: false; reason: string };
 
+/** Payloads come from the UI, Rovo and MCP clients: accept well-formed ids only. */
+function checkRequest(input: FixRequest | undefined) {
+  const pageId = pageIdOf(input?.pageId);
+  const issueKey = issueKeyOf(input?.issueKey);
+  const sectionId = sectionIdOf(input?.sectionId);
+  return pageId && issueKey && sectionId ? { pageId, issueKey, sectionId } : undefined;
+}
+
+/** For logs: the outcome without page titles or text. */
+export function outcome(res: FixResult): string {
+  return res.ok ? "ok" : `refused: ${res.reason}`;
+}
+
 /**
  * Apply a suggested fix as the current user. Used by the byline popup and the Rovo agent.
  * Refuses if the section changed since the check, so a stale suggestion never overwrites newer edits.
  */
-export async function applyFinding({ pageId, issueKey, sectionId, text }: FixRequest): Promise<FixResult> {
+export async function applyFinding(input: FixRequest): Promise<FixResult> {
+  const req = checkRequest(input);
+  if (!req) return { ok: false, reason: "Invalid request." };
+  const { pageId, issueKey, sectionId } = req;
+  const text = typeof input.text === "string" ? input.text : undefined;
+  if (text && text.length > MAX_FIX_TEXT) return { ok: false, reason: "The replacement text is too long." };
   const as = api.asUser();
   const check = await getPageCheck(pageId, issueKey, as);
   const finding = check?.findings.find((f) => f.sectionId === sectionId);
@@ -37,7 +56,10 @@ export async function applyFinding({ pageId, issueKey, sectionId, text }: FixReq
   return { ok: true, page: page.title, section };
 }
 
-export async function dismissFinding({ pageId, issueKey, sectionId }: FixRequest): Promise<FixResult> {
+export async function dismissFinding(input: FixRequest): Promise<FixResult> {
+  const req = checkRequest(input);
+  if (!req) return { ok: false, reason: "Invalid request." };
+  const { pageId, issueKey, sectionId } = req;
   const as = api.asUser();
   const finding = (await getPageCheck(pageId, issueKey, as))?.findings.find((f) => f.sectionId === sectionId);
   if (!finding) return { ok: false, reason: "That finding no longer exists." };

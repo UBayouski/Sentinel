@@ -6,6 +6,7 @@ vi.mock("@forge/events", () => ({ Queue: class {} }));
 vi.mock("@forge/kvs", () => ({ kvs: {} }));
 
 const { mentionsKey } = await import("../src/confluence");
+const { issueKeyOf, pageIdOf, sectionIdOf } = await import("../src/validate");
 const { collectPages, collectRelatedPages, collectPeople, TWG_CYPHER } = await import("../src/twg");
 const { readFileSync } = await import("node:fs");
 const { buildPrompt } = await import("../src/prompt");
@@ -19,6 +20,33 @@ describe("mentionsKey", () => {
     expect(mentionsKey("see PAY-12", "PAY-1")).toBe(false);
     expect(mentionsKey("XPAY-1", "PAY-1")).toBe(false);
     expect(mentionsKey("How do I pay 1 invoice", "PAY-1")).toBe(false);
+  });
+  it("treats regex characters in the key literally", () => {
+    expect(mentionsKey("see A.B-1 here", "A.B-1")).toBe(true);
+    expect(mentionsKey("see AXB-1 here", "A.B-1")).toBe(false);
+    expect(() => mentionsKey("text", "A(B-1")).not.toThrow();
+  });
+});
+
+describe("input validation", () => {
+  it("accepts well-formed ids and normalises issue keys", () => {
+    expect(issueKeyOf(" pay-1 ")).toBe("PAY-1");
+    expect(issueKeyOf("PROJ_2-42")).toBe("PROJ_2-42");
+    expect(pageIdOf(3276808)).toBe("3276808");
+    expect(pageIdOf("3276808")).toBe("3276808");
+    expect(sectionIdOf("_intro")).toBe("_intro");
+    expect(sectionIdOf("refund-policy-2")).toBe("refund-policy-2");
+  });
+  it("rejects anything else", () => {
+    for (const bad of [undefined, null, 42, "", "PAY", "1-PAY", "PAY-1/../x", "PAY-1?x=1", "PAY-1 OR 1=1"]) {
+      expect(issueKeyOf(bad)).toBeUndefined();
+    }
+    for (const bad of [undefined, "", "12a", "../123", "1".repeat(21), {}, -1]) {
+      expect(pageIdOf(bad)).toBeUndefined();
+    }
+    for (const bad of [undefined, "", "a b", "a/b", "x".repeat(201), 5]) {
+      expect(sectionIdOf(bad)).toBeUndefined();
+    }
   });
 });
 

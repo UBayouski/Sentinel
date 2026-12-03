@@ -1,7 +1,8 @@
-import api from "@forge/api";
+import api, { route } from "@forge/api";
 import { resolveLinkedContent } from "context-diff";
-import { PAGE_RESOLVERS, type PageLookup } from "./confluence";
-import { applyFinding, dismissFinding } from "./fixes";
+import { PAGE_RESOLVERS, visibleToUser, type PageLookup } from "./confluence";
+import { applyFinding, dismissFinding, outcome } from "./fixes";
+import { issueKeyOf, pageIdOf } from "./validate";
 import { getIssueChecks, getPageChecks } from "./store";
 import { queueCurrentStateCheck } from "./trigger";
 import { pagePeople, relatedIssuesResolver, teamworkGraphResolver, type GraphPageRef, type PagePeople } from "./twg";
@@ -29,21 +30,35 @@ function withContext(payload: ActionPayload, context?: ActionContext): ActionPay
   return { ...payload, context: { ...payload?.context, ...context } };
 }
 
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
-
 /**
  * The agent runs as a user, so it can add the user-only Teamwork Graph finders: pages linked to
  * the issue, and pages linked to its parent, children and linked issues (ranked last).
  */
 async function findPages(issueKey: string) {
+  // The remote-link and CQL finders search as the app. Only answer for issues the user can see,
+  // and only return pages the user can open.
+  if (!(await userCanViewIssue(issueKey))) throw new NotVisible(issueKey);
   const { refs, errors } = await resolveLinkedContent<PageLookup>(
     { issueKey },
     [...PAGE_RESOLVERS, teamworkGraphResolver, relatedIssuesResolver],
     { limit: 8 },
   );
   for (const e of errors) console.warn(`[agent] finder ${e.resolver} failed`, String(e.error));
-  console.log(`[agent] ${issueKey}: pages`, refs.map((r) => `${r.id} via ${r.via.join("+")}`));
-  return refs as ((typeof refs)[number] & Pick<GraphPageRef, "relatedKey">)[];
+  const visible = await visibleToUser(refs);
+  console.log(`[agent] ${issueKey}: pages`, visible.map((r) => `${r.id} via ${r.via.join("+")}`), `(${refs.length - visible.length} hidden)`);
+  return visible as ((typeof refs)[number] & Pick<GraphPageRef, "relatedKey">)[];
+}
+
+class NotVisible extends Error {
+  constructor(issueKey: string) {
+    super(`Issue ${issueKey} not found or not visible to you.`);
+    this.name = "NotVisible";
+  }
+}
+
+async function userCanViewIssue(issueKey: string): Promise<boolean> {
+  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary`);
+  return res.ok;
 }
 
 /** Owners and contributors of pages with findings, from Teamwork Graph. */
@@ -58,12 +73,10 @@ function names(people: PagePeople["owners"]) {
 }
 
 function issueFrom(p: ActionPayload): string | undefined {
-  const key = (p.issueKey ?? p.context?.jira?.issueKey)?.trim().toUpperCase();
-  return key && ISSUE_KEY.test(key) ? key : undefined;
+  return issueKeyOf(p.issueKey ?? p.context?.jira?.issueKey);
 }
 function pageFrom(p: ActionPayload): string | undefined {
-  const id = p.pageId ?? p.context?.confluence?.contentId;
-  return id !== undefined && /^\d+$/.test(String(id)) ? String(id) : undefined;
+  return pageIdOf(p.pageId ?? p.context?.confluence?.contentId);
 }
 
 /** Compact, model-friendly view of stored checks. */
@@ -149,7 +162,7 @@ async function applyDocFixImpl(input: ActionPayload, ctx?: ActionContext) {
   }
   const req = { issueKey, pageId, sectionId: payload.sectionId, ...(payload.text ? { text: payload.text } : {}) };
   const res = await applyFinding(req);
-  console.log(`[agent] applyDocFix`, req.pageId, req.sectionId, res);
+  console.log(`[agent] applyDocFix`, req.pageId, req.sectionId, outcome(res));
   return res;
 }
 
@@ -174,6 +187,7 @@ function safely<A extends unknown[], R>(name: string, fn: (...args: A) => Promis
     try {
       return await fn(...args);
     } catch (e) {
+      if (e instanceof NotVisible) return { ok: false, error: e.message };
       const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       console.error(`[agent] ${name} failed`, msg);
       if (/NEEDS_AUTHENTICATION|NeedsAuthentication/i.test(msg)) {

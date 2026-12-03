@@ -41,7 +41,7 @@ export async function checkWorker(event: AsyncEvent<CheckJob>): Promise<void> {
       const { findings, failures } = candidates.length
         ? await checkClaims({ facts, sections: candidates, llm: forgeLlm, buildPrompt })
         : { findings: [], failures: [] };
-      console.log(`[worker] page ${page.id} "${page.title}": ${sections.length} sections, ${candidates.length} sent to LLM, ${findings.length} findings`, findings.map((f) => `${f.sectionId}=${f.status}@${f.confidence}`));
+      console.log(`[worker] page ${page.id}: ${sections.length} sections, ${candidates.length} sent to LLM, ${findings.length} findings`, findings.map((f) => `${f.sectionId}=${f.status}@${f.confidence}`));
       for (const f of failures) console.warn(`check failed for ${page.id} ${f.sectionIds.join(",")}`, f.error);
 
       // A failed check must never look like "up to date": skip the save if nothing was checked,

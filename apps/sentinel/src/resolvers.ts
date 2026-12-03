@@ -1,9 +1,11 @@
 import api from "@forge/api";
 import Resolver from "@forge/resolver";
-import { applyFinding, dismissFinding, type FixRequest } from "./fixes";
+import { visibleToUser } from "./confluence";
+import { applyFinding, dismissFinding, outcome, type FixRequest } from "./fixes";
 import { getIssueChecks, getPageChecks } from "./store";
 import { queueCurrentStateCheck } from "./trigger";
 import { findRelatedPages, pagePeople } from "./twg";
+import { pageIdOf } from "./validate";
 
 const resolver = new Resolver();
 
@@ -46,7 +48,8 @@ resolver.define("getRelatedDocs", async ({ context }) => {
 resolver.define("checkRelatedDocs", async ({ context, payload }) => {
   const key = (context as Ctx).extension?.issue?.key;
   const pageIds = ((payload as { pageIds?: unknown }).pageIds ?? []) as unknown[];
-  const ids = pageIds.map(String).filter((id) => /^\d+$/.test(id)).slice(0, 8);
+  const requested = pageIds.flatMap((id) => pageIdOf(id) ?? []).slice(0, 8);
+  const ids = (await visibleToUser(requested.map((id) => ({ id })))).map((p) => p.id);
   if (!key || ids.length === 0) return { ok: false, reason: "Nothing to check." };
   const res = await queueCurrentStateCheck(key, ids);
   console.log(`[ui] checkRelatedDocs ${key}`, ids, res);
@@ -64,13 +67,13 @@ resolver.define("getIssueDocs", async ({ context }) => {
 
 resolver.define("applyFix", async ({ payload }) => {
   const res = await applyFinding(payload as unknown as FixRequest);
-  console.log(`[ui] applyFix`, res);
+  console.log(`[ui] applyFix`, outcome(res));
   return res;
 });
 
 resolver.define("dismiss", async ({ payload }) => {
   const res = await dismissFinding(payload as unknown as FixRequest);
-  console.log(`[ui] dismiss`, res);
+  console.log(`[ui] dismiss`, outcome(res));
   return res;
 });
 
