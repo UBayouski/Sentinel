@@ -38,6 +38,8 @@ Checks run in the background and take about a minute.
 Open an issue → **Apps** (under the title) → **Docs affected by this issue**:
 
 - The pages checked against this issue, their status and when they were checked. Press **Refresh** to reload.
+- **Review suggested fixes** shows each outdated section with **Apply**, **Edit** and **Dismiss**, the same as on the page.
+- **Check docs now** compares the linked docs with the issue's current summary and description. Results appear within about a minute.
 - **Docs of related issues:** pages linked to the issue's parent, children, linked and blocking issues, found with Teamwork Graph. For example, an epic change reaches docs written for its stories. Press **Check N against this issue** to check them.
 
 ## Doc Steward (Rovo agent)
@@ -47,7 +49,7 @@ On a Jira issue or Confluence page, open **Ask Rovo** → **Doc Steward**:
 - "Which docs are stale because of this issue?"
 - "Is this page still accurate?"
 - "Apply the retry policy fix." Rovo asks you to confirm before anything changes.
-- "Check the docs for PAY-1 again."
+- "Check the docs for this issue again."
 
 ## MCP tools
 

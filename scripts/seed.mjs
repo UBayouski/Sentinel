@@ -198,7 +198,7 @@ function specPage(issueKey) {
     heading(2, "Refunds"),
     para("Full refunds are available within 30 days. Partial refunds require a support ticket."),
     heading(2, "Monitoring"),
-    para("Support is alerted when the daily failure rate exceeds 5%."),
+    para("Support is alerted only when the daily failure rate exceeds 5%, never for a single failed payment."),
   ]);
 }
 

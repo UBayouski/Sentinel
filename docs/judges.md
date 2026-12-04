@@ -44,10 +44,11 @@ About 5 minutes. No code, no API tokens.
    Full refunds are available within 30 days. Partial refunds require a support ticket.
 
    ## Monitoring
-   Support is alerted when the daily failure rate exceeds 5%.
+   Support is alerted only when the daily failure rate exceeds 5%, never for a single failed payment.
    ```
-   (Type `## ` at the start of a line to make a heading.) Publish the page.
-3. Optional: in the Jira issue, link the page (**Link** → Confluence page). Sentinel also finds pages that just mention the issue key, so this isn't required.
+   (Type `## ` at the start of a line to make a heading.)
+3. On the first line of the page, after `Tracks PAY-1.`, paste the **URL of your Jira issue** and let Confluence turn it into a smart link. Then publish the page. Sentinel itself only needs the issue key in the text, but Teamwork Graph (section "Docs of related issues" below) follows smart links, not plain text.
+4. Optional: in the Jira issue, link the page (**Link** → Confluence page).
 
 ## 3. Make a change and watch Sentinel react
 
@@ -57,10 +58,11 @@ About 5 minutes. No code, no API tokens.
 
 You should see:
 
-- **A banner** at the top: "3 sections may be outdated after PAY-1", listing *Retry policy*, *Customer notifications* and *Monitoring*. Overview and Refunds are correctly left alone.
-- **Review suggested fixes** (or **Doc freshness** under the title): for each section, why it is outdated, the current text (struck through) and a suggested replacement, with **Apply**, **Edit** and **Dismiss**, plus **Apply all** for plain-text sections.
-- **Apply** creates a new page version under your name and changes only that section. If someone edited the section after the check, Sentinel refuses to overwrite it.
-- **In Jira**, the issue's **Apps** button (under the title) → **Docs affected by this issue** lists the page and its status.
+- **A banner** at the top: "3 sections may be outdated after PAY-1", listing *Retry policy*, *Customer notifications* and *Monitoring*. Overview and Refunds are correctly left alone. (The check is an AI judgement, so the count can differ by one.)
+- **Review suggested fixes** (or **Doc freshness** under the title): for each section, why it is outdated, the quotes it is based on, the current text (struck through) and a suggested replacement, with **Apply**, **Edit** and **Dismiss**, plus **Apply all** for plain-text sections.
+- **Apply** creates a new page version under your name and changes only that section; press **Reload page** to see it. If someone edited the section after the check, Sentinel refuses to overwrite it.
+- **In Jira**, the issue's **Apps** button (under the title) → **Docs affected by this issue** lists the page and its status. **Review suggested fixes** offers the same Apply, Edit and Dismiss without leaving Jira, and **Check docs now** re-checks the docs against the issue as it is now.
+- **Findings stay until they are dealt with.** Move the issue to another status or add a label: the findings are still there. They go away when a fix is applied or dismissed, the section is edited, or the same field changes again and the section agrees with it.
 - **Who can fix it:** the banner and popup show the page's owner and contributors, found with Teamwork Graph.
 
 ### Teamwork Graph: docs of related issues (optional, 2 minutes)
@@ -75,7 +77,7 @@ Open the Jira issue, click **Ask Rovo** → pick **Doc Steward** and try:
 
 - "Which docs are stale because of this issue?"
 - "Apply the retry policy fix." (Rovo asks you to confirm before anything changes.)
-- "Check the docs for PAY-1 again."
+- "Check the docs for this issue again."
 
 ## 5. MCP tools
 
@@ -108,4 +110,4 @@ Change the issue description back to the original text: Sentinel re-checks and t
 
 - Runs entirely on Atlassian (Forge, Forge LLM): no data leaves Atlassian. Eligible for Runs on Atlassian.
 - Users only see findings for pages they can view. Fixes are written as the user, never as the app.
-- Findings are stored on the page itself (a page property), so they follow Confluence permissions.
+- Findings are stored on the page itself (a page property), so they follow Confluence permissions. They quote the Jira change, so anyone who can view the page can read those quotes; admins can limit Sentinel to chosen projects in the settings.

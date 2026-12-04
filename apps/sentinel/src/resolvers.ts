@@ -18,10 +18,12 @@ resolver.define("getPageFindings", async ({ context }) => {
     console.warn("[ui] getPageFindings: no page id in context", Object.keys((context as Ctx).extension ?? {}));
     return { checks: [], error: "Couldn't tell which page this is." };
   }
-  const checks = (await getPageChecks(String(pageId), api.asUser())).filter((c) => c.findings.length > 0);
-  console.log(`[ui] getPageFindings ${pageId}: ${checks.length} check(s) with findings`);
+  // Clean checks are returned too, so the UI can tell "checked, up to date" from "never checked".
+  const checks = await getPageChecks(String(pageId), api.asUser());
+  const withFindings = checks.filter((c) => c.findings.length > 0).length;
+  console.log(`[ui] getPageFindings ${pageId}: ${checks.length} check(s), ${withFindings} with findings`);
   // Who can fix it, from Teamwork Graph. Only looked up when there's something to fix.
-  const people = checks.length ? await pagePeople(String(pageId)) : null;
+  const people = withFindings ? await pagePeople(String(pageId)) : null;
   return { checks, ...(people ? { people } : {}) };
 });
 
@@ -53,6 +55,15 @@ resolver.define("checkRelatedDocs", async ({ context, payload }) => {
   if (!key || ids.length === 0) return { ok: false, reason: "Nothing to check." };
   const res = await queueCurrentStateCheck(key, ids);
   console.log(`[ui] checkRelatedDocs ${key}`, ids, res);
+  return res;
+});
+
+/** Check now, from the issue panel: compare linked docs with the issue's current summary and description. */
+resolver.define("checkIssueDocs", async ({ context }) => {
+  const key = (context as Ctx).extension?.issue?.key;
+  if (!key) return { ok: false, reason: "Couldn't tell which issue this is." };
+  const res = await queueCurrentStateCheck(key);
+  console.log(`[ui] checkIssueDocs ${key}`, res.ok ? "queued" : `refused: ${res.reason}`);
   return res;
 });
 

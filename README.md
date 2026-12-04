@@ -46,7 +46,7 @@ pnpm typecheck
 8. Logs: `forge logs` (or `forge tunnel` for live local runs)
 9. Rovo: free developer sites may not show Rovo chat. A Forge demo site works around it: `forge site provision`, then `forge install --demo-site -p jira` (and `-p confluence`), then `ATLASSIAN_SITE=<demo>.atlassian.net node scripts/seed.mjs` (seed state is kept per site). Current demo site: one-atlas-nhfp.atlassian.net (expires 2027-02-06)
 
-## Week-1 spikes (still open)
+## Week-1 spikes (all done)
 
 - [x] `forge lint` passes (2026-11-08): `llm` module shape, consumer `function:` form, granular scope names, runtime `nodejs22.x`
 - [x] Forge bundles the pnpm-workspace `context-diff` package (deployed 2026-11-08). App relative imports must be extensionless, and tsconfig must not set `noEmit` (Forge ts-loader uses it)

@@ -16,6 +16,8 @@ export interface StoredFinding extends Finding {
   /** Hash of the section text the finding was computed against. */
   textHash: string;
   complex: boolean;
+  /** Issue fields (lower case) whose change produced this finding. */
+  fields?: string[];
 }
 
 /** Findings for one page caused by one issue. KVS key: f:{pageId}:{issueKey} */

@@ -12,9 +12,10 @@ Stale Doc Sentinel ("the app") is an Atlassian Forge app for Jira and Confluence
 
 ## What the app stores, and where
 
-- **Findings** (section heading, current section text, suggested text, reason, confidence, issue key, check time) are stored on the Confluence page itself as a page property. They follow that page's Confluence permissions.
+- **Findings** (section heading, current section text, suggested text, reason, confidence, issue key, check time) are stored on the Confluence page itself as a page property. They follow that page's Confluence permissions. The reason and suggested text quote the Jira change, so people who can view the page can read those quotes even if they can't open the issue. Admins can limit the app to chosen Jira projects.
 - **An index** of which pages were checked for each issue (issue key and page IDs) is stored in Forge storage for your site.
-- **Platform logs** kept by Atlassian contain issue keys, page IDs and titles, and section IDs, for troubleshooting.
+- **Platform logs** kept by Atlassian contain issue keys, page IDs and section IDs, for troubleshooting.
+- **People:** to show who can fix a page, the app reads the page's owners and contributors (account IDs and names) from Teamwork Graph when someone views the findings. They are shown, not stored.
 
 All of this stays in Atlassian's cloud for your site, under Atlassian's data residency settings. The app makes no calls outside Atlassian, and it has no analytics or tracking.
 

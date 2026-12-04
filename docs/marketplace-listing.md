@@ -13,7 +13,7 @@ When acceptance criteria or other key fields change in Jira, Sentinel checks the
 
 ## Highlight 1
 - Title (≤50): Know which docs a Jira change broke
-- Summary (≤220): Change an issue and Sentinel checks every linked or mentioning page. A banner names the outdated sections and the issue that changed them, and sections that still agree are left alone.
+- Summary (≤220): Change an issue and Sentinel checks the pages linked to it or mentioning it. A banner names the outdated sections and the issue that changed them, and sections that still agree are left alone.
 - Screenshot: page banner + byline popup with findings (1840×900); cropped 580×330
 
 ## Highlight 2

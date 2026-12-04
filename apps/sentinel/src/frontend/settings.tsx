@@ -36,15 +36,25 @@ function App() {
   const [s, setS] = useState<Settings | null>(null);
   const [extra, setExtra] = useState("");
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
-    void (invoke("getSettings") as Promise<Loaded>).then((d) => {
-      setData(d);
-      setS(d.settings);
-      setExtra(d.settings.extraFields.join(", "));
-    });
+    (invoke("getSettings") as Promise<Loaded>)
+      .then((d) => {
+        setData(d);
+        setS(d.settings);
+        setExtra(d.settings.extraFields.join(", "));
+      })
+      .catch(() => setLoadFailed(true));
   }, []);
 
+  if (loadFailed) {
+    return (
+      <SectionMessage appearance="error" title="Couldn't load settings">
+        <Text>Reload the page to try again.</Text>
+      </SectionMessage>
+    );
+  }
   if (!data || !s) return <Spinner label="Loading settings" />;
 
   const update = (patch: Partial<Settings>) => {
@@ -60,12 +70,13 @@ function App() {
   const projectOptions = withSaved(data.projects, s.projects);
   const spaceOptions = withSaved(data.spaces, s.spaces);
 
-  const save = async (next: Settings) => {
+  // `extraText` is passed in on reset: the state update from setExtra isn't visible here yet.
+  const save = async (next: Settings, extraText: string = extra) => {
     setStatus("saving");
     try {
       const res = (await invoke("saveSettings", {
         ...next,
-        extraFields: extra.split(",").map((f) => f.trim()).filter(Boolean),
+        extraFields: extraText.split(",").map((f) => f.trim()).filter(Boolean),
       })) as { ok: boolean; settings: Settings };
       setS(res.settings);
       setExtra(res.settings.extraFields.join(", "));
@@ -107,7 +118,10 @@ function App() {
             value={pick(projectOptions, s.projects)}
             onChange={(v: Option[] | null) => update({ projects: (v ?? []).map((o) => o.value) })}
           />
-          <HelperMessage>Leave empty to watch every project.</HelperMessage>
+          <HelperMessage>
+            Leave empty to watch every project. Findings quote the issue change and are visible to everyone who can view
+            the page, so leave out projects whose issues are confidential.
+          </HelperMessage>
         </Stack>
         <Stack space="space.050">
           <Label labelFor="fields">Fields that should trigger a check</Label>
@@ -206,7 +220,7 @@ function App() {
           isDisabled={status === "saving"}
           onClick={() => {
             setExtra("");
-            void save(data.defaults);
+            void save(data.defaults, "");
           }}
         >
           Reset to defaults

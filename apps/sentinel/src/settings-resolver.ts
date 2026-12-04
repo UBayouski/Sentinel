@@ -12,7 +12,7 @@ resolver.define("getSettings", async () => {
 
 resolver.define("saveSettings", async ({ payload }) => {
   const saved = await saveSettings(payload as Partial<Settings>);
-  console.log("[settings] saved", saved);
+  console.log("[settings] saved");
   return { ok: true, settings: saved };
 });
 
@@ -28,14 +28,23 @@ async function listProjects(): Promise<{ value: string; label: string }[]> {
   }
 }
 
-/** Confluence spaces the admin can see. Empty if Confluence isn't reachable from here. */
+/**
+ * Confluence spaces the admin can see, found with CQL search (covered by search:confluence).
+ * Empty if Confluence isn't reachable from here.
+ */
 async function listSpaces(): Promise<{ value: string; label: string }[]> {
   try {
-    const res = await api.asUser().requestConfluence(route`/wiki/api/v2/spaces?limit=100&type=global&status=current`);
-    if (!res.ok) return [];
-    const body = (await res.json()) as { results: { key: string; name: string }[] };
-    return body.results.map((s) => ({ value: s.key, label: `${s.name} (${s.key})` }));
-  } catch {
+    const res = await api.asUser().requestConfluence(route`/wiki/rest/api/search?cql=${"type = space"}&limit=100`);
+    if (!res.ok) {
+      console.warn(`[settings] space list failed: HTTP ${res.status}`);
+      return [];
+    }
+    const body = (await res.json()) as { results: { space?: { key?: string; name?: string } }[] };
+    return body.results
+      .flatMap((r) => (r.space?.key ? [{ value: r.space.key, label: `${r.space.name ?? r.space.key} (${r.space.key})` }] : []))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  } catch (e) {
+    console.warn("[settings] space list failed", String(e));
     return [];
   }
 }

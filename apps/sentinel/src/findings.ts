@@ -1,0 +1,69 @@
+import type { StoredFinding } from "./types";
+
+// Pure helpers for stored findings (unit-tested, no Forge imports).
+
+interface Node {
+  type: string;
+  text?: string;
+  marks?: unknown[];
+  content?: Node[];
+}
+
+const PLAIN_TYPES = new Set(["paragraph", "bulletList", "orderedList", "listItem", "text", "hardBreak", "rule"]);
+
+/**
+ * Whether replacing these nodes with plain text would lose something: links, bold or other
+ * marks, mentions, smart links, dates, tables, panels...
+ */
+export function hasRichContent(nodes: Node[]): boolean {
+  return nodes.some(
+    (n) =>
+      !PLAIN_TYPES.has(n.type) ||
+      (n.type === "text" && (n.marks?.length ?? 0) > 0) ||
+      hasRichContent(n.content ?? []),
+  );
+}
+
+export interface MergeInput {
+  /** Findings stored by earlier checks of this page for this issue. */
+  previous: StoredFinding[];
+  /** Findings from this run. */
+  fresh: StoredFinding[];
+  /** Sections the model judged in this run. */
+  evaluated: Set<string>;
+  /** Sections whose check failed in this run. */
+  failed: Set<string>;
+  /** Current text hash per section id. */
+  hashes: Map<string, string>;
+  /** Issue fields this run was about (lower case). */
+  fields: string[];
+}
+
+/**
+ * A finding stays until the section is fixed or edited, or until a later change to the same
+ * field is judged fine. A change to another field (say Status) says nothing about a finding
+ * that came from the description, so it must not clear it.
+ */
+export function mergeFindings({ previous, fresh, evaluated, failed, hashes, fields }: MergeInput): StoredFinding[] {
+  const freshIds = new Set(fresh.map((f) => f.sectionId));
+  const kept = previous.filter((p) => {
+    if (freshIds.has(p.sectionId)) return false;
+    if (hashes.get(p.sectionId) !== p.textHash) return false; // section edited or removed
+    if (failed.has(p.sectionId) || !evaluated.has(p.sectionId)) return true;
+    // Judged again and found fine: only believe it if this run covered the finding's field.
+    const sameField = !p.fields?.length || p.fields.some((f) => fields.includes(f));
+    return !sameField;
+  });
+  return [...fresh, ...kept];
+}
+
+/** Put explicitly requested pages first, then trim to the page limit. */
+export function prioritise<T extends { id: string }>(found: T[], requested: T[], limit: number): T[] {
+  const requestedIds = new Set(requested.map((r) => r.id));
+  const merged = [
+    ...found.filter((f) => requestedIds.has(f.id)),
+    ...requested.filter((r) => !found.some((f) => f.id === r.id)),
+    ...found.filter((f) => !requestedIds.has(f.id)),
+  ];
+  return merged.slice(0, Math.max(1, limit));
+}

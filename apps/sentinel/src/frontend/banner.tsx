@@ -4,7 +4,7 @@ import { call } from "./api";
 import type { PageCheck } from "../types";
 import type { PagePeople } from "../twg";
 import { PeopleLine } from "./people";
-import { ReviewList } from "./review-list";
+import { AppliedNotice, ReviewList } from "./review-list";
 
 /**
  * Confluence page banner: stays out of the way when the page is fine, and shows a short warning
@@ -15,6 +15,7 @@ function App() {
   const [checks, setChecks] = useState<PageCheck[]>([]);
   const [people, setPeople] = useState<PagePeople | undefined>();
   const [open, setOpen] = useState(false);
+  const [applied, setApplied] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -33,7 +34,14 @@ function App() {
   }, [pageId, load]);
 
   const findings = checks.flatMap((c) => c.findings.map((f) => ({ check: c, finding: f })));
-  if (findings.length === 0) return null;
+  // After the last fix the warning goes away, but the page on screen still shows the old text.
+  if (findings.length === 0) return applied ? <AppliedNotice /> : null;
+
+  const onChanged = (didApply: boolean) => {
+    if (didApply) setApplied(true);
+    void load();
+  };
+  const siteUrl = (context as { siteUrl?: string } | undefined)?.siteUrl;
 
   const issues = [...new Set(checks.filter((c) => c.findings.length).map((c) => c.issueKey))];
   // A section flagged by two issues is listed once.
@@ -47,7 +55,8 @@ function App() {
       <Stack space="space.150">
         <Text>{sections.join(" · ")}</Text>
         <PeopleLine people={people} />
-        {open && <ReviewList checks={checks} onChanged={load} showHeading={false} />}
+        {applied && <AppliedNotice />}
+        {open && <ReviewList checks={checks} onChanged={onChanged} showHeading={false} siteUrl={siteUrl} />}
         <Inline>
           <Button appearance={open ? "subtle" : "primary"} onClick={() => setOpen(!open)}>
             {open ? "Hide" : "Review suggested fixes"}

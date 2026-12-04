@@ -4,7 +4,8 @@ import { call } from "./api";
 import type { PageCheck } from "../types";
 import type { PagePeople } from "../twg";
 import { PeopleLine } from "./people";
-import { ReviewList } from "./review-list";
+import { AppliedNotice, ReviewList } from "./review-list";
+import { timeAgo } from "./time";
 
 /** Confluence byline popup: outdated sections on this page and their fixes. */
 function App() {
@@ -12,6 +13,7 @@ function App() {
   const [checks, setChecks] = useState<PageCheck[] | null>(null);
   const [people, setPeople] = useState<PagePeople | undefined>();
   const [error, setError] = useState<string | null>(null);
+  const [applied, setApplied] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -38,19 +40,44 @@ function App() {
     );
   }
 
+  const onChanged = (didApply: boolean) => {
+    if (didApply) setApplied(true);
+    void load();
+  };
+  const siteUrl = (context as { siteUrl?: string } | undefined)?.siteUrl;
+
   const total = checks.reduce((n, c) => n + c.findings.length, 0);
   if (total === 0) {
+    // Never checked is not the same as up to date.
+    if (checks.length === 0) {
+      return (
+        <SectionMessage appearance="information" title="Not checked yet">
+          <Text>
+            Sentinel checks this page when a Jira issue that links to it, or that it mentions, changes. Nothing has
+            triggered a check so far.
+          </Text>
+        </SectionMessage>
+      );
+    }
+    const latest = checks.reduce((a, b) => (a.checkedAt > b.checkedAt ? a : b));
     return (
-      <SectionMessage appearance="success" title="Up to date">
-        <Text>No linked Jira changes have made this page outdated.</Text>
-      </SectionMessage>
+      <Stack space="space.150">
+        {applied && <AppliedNotice />}
+        <SectionMessage appearance="success" title="Up to date">
+          <Text>
+            Checked against {checks.map((c) => c.issueKey).join(", ")}, last {timeAgo(latest.checkedAt)}. No section
+            contradicts those issues.
+          </Text>
+        </SectionMessage>
+      </Stack>
     );
   }
 
   return (
     <Stack space="space.200">
+      {applied && <AppliedNotice />}
       <PeopleLine people={people} />
-      <ReviewList checks={checks} onChanged={load} />
+      <ReviewList checks={checks} onChanged={onChanged} siteUrl={siteUrl} />
     </Stack>
   );
 }

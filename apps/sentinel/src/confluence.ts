@@ -150,11 +150,18 @@ interface PageResponse {
 /** Page finders, best first. The worker and the Rovo agent use the same list. */
 export const PAGE_RESOLVERS: Resolver<PageLookup>[] = [remoteLinkResolver, cqlResolver];
 
-/** Space ids for space keys (v2 pages only carry the id). */
-export async function spaceIdsForKeys(keys: string[]): Promise<Set<string>> {
+/**
+ * Which of these pages are in the given spaces. Uses CQL search, which the app's
+ * search:confluence scope covers (the v2 spaces API needs a scope the app doesn't ask for).
+ */
+export async function pagesInSpaces(pageIds: string[], spaceKeys: string[]): Promise<Set<string>> {
+  const ids = pageIds.filter((id) => /^\d+$/.test(id));
+  const keys = spaceKeys.filter((k) => /^[A-Za-z0-9_~]+$/.test(k));
+  if (ids.length === 0 || keys.length === 0) return new Set();
+  const cql = `id in (${ids.join(",")}) AND space in (${keys.map((k) => `"${k}"`).join(",")})`;
   const res = await api
     .asApp()
-    .requestConfluence(route`/wiki/api/v2/spaces?keys=${keys.join(",")}&limit=250`)
+    .requestConfluence(route`/wiki/rest/api/content/search?cql=${cql}&limit=${ids.length}`)
     .then((r) => json<{ results: { id: string | number }[] }>(r));
-  return new Set(res.results.map((s) => String(s.id)));
+  return new Set(res.results.map((p) => String(p.id)));
 }

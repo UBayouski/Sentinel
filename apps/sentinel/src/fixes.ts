@@ -52,7 +52,7 @@ export async function applyFinding(input: FixRequest): Promise<FixResult> {
 
   const section = finding.heading ?? "intro";
   await updatePage(page, patchSection(page.doc, sectionId, replacement), `Sentinel: updated "${section}" after ${issueKey}`, as);
-  await removeFinding(pageId, issueKey, sectionId, as);
+  await removeFinding(pageId, issueKey, sectionId, as, true);
   return { ok: true, page: page.title, section };
 }
 

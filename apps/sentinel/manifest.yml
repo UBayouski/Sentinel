@@ -53,7 +53,7 @@ modules:
       conversationStarters:
         - Which docs are stale because of this issue?
         - Is this page still accurate?
-        - Check the docs for PAY-1 again
+        - Check the docs for this issue again
         - Fix the outdated sections you found
       actions:
         - find-stale-docs

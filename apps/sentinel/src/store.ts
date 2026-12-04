@@ -100,11 +100,14 @@ export async function getIssueChecks(key: string, as: Fetcher, extraPageIds: str
   return checks.filter((c): c is PageCheck => Boolean(c));
 }
 
-/** Remove one finding (after apply or dismiss). */
-export async function removeFinding(pageId: string, issue: string, sectionId: string, as: Fetcher): Promise<void> {
+/**
+ * Remove one finding (after apply or dismiss). With `everyIssue`, remove the section's findings
+ * from every issue's check: after a fix the section text is new, so they no longer apply.
+ */
+export async function removeFinding(pageId: string, issue: string, sectionId: string, as: Fetcher, everyIssue = false): Promise<void> {
   await updateChecks(pageId, as, (checks) =>
     checks.map((c) =>
-      c.issueKey === issue ? { ...c, findings: c.findings.filter((f) => f.sectionId !== sectionId) } : c,
+      everyIssue || c.issueKey === issue ? { ...c, findings: c.findings.filter((f) => f.sectionId !== sectionId) } : c,
     ),
   );
 }

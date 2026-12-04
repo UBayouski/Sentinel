@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import ForgeReconciler, { Button, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text } from "@forge/react";
+import ForgeReconciler, { Button, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text, useProductContext } from "@forge/react";
 import { call, type RelatedDoc } from "./api";
 import type { PageCheck } from "../types";
+import { ReviewList } from "./review-list";
+import { timeAgo } from "./time";
 
 /** Jira issue panel: which docs this issue affected, plus docs of related issues (Teamwork Graph). */
 function App() {
@@ -81,9 +83,14 @@ function RelatedDocs() {
 }
 
 function AffectedDocs() {
+  const context = useProductContext();
+  const siteUrl = (context as { siteUrl?: string } | undefined)?.siteUrl;
   const [checks, setChecks] = useState<PageCheck[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [checkStatus, setCheckStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [starting, setStarting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -104,12 +111,39 @@ function AffectedDocs() {
 
   if (!checks) return <Spinner label="Loading affected docs" />;
 
+  // Compare the linked docs with the issue as it is now. The check runs in the background.
+  const checkNow = async () => {
+    setStarting(true);
+    try {
+      const res = await call("checkIssueDocs");
+      setCheckStatus(
+        res.ok
+          ? { ok: true, text: "Check started. Results usually appear within a minute; this list refreshes by itself." }
+          : { ok: false, text: res.reason ?? "Couldn't start the check." },
+      );
+      if (res.ok) for (const delay of [30_000, 60_000, 90_000]) setTimeout(() => void load(), delay);
+    } catch {
+      setCheckStatus({ ok: false, text: "Couldn't start the check. Try again in a moment." });
+    }
+    setStarting(false);
+  };
+
   const refresh = (
-    <Inline>
-      <Button appearance="subtle" spacing="compact" isDisabled={loading} onClick={() => void load()}>
-        {loading ? "Refreshing…" : "Refresh"}
-      </Button>
-    </Inline>
+    <Stack space="space.100">
+      {checkStatus && (
+        <SectionMessage appearance={checkStatus.ok ? "information" : "warning"}>
+          <Text>{checkStatus.text}</Text>
+        </SectionMessage>
+      )}
+      <Inline space="space.100">
+        <Button spacing="compact" isDisabled={starting} onClick={() => void checkNow()}>
+          {starting ? "Starting…" : "Check docs now"}
+        </Button>
+        <Button appearance="subtle" spacing="compact" isDisabled={loading} onClick={() => void load()}>
+          {loading ? "Refreshing…" : "Refresh"}
+        </Button>
+      </Inline>
+    </Stack>
   );
 
   if (error) {
@@ -129,7 +163,7 @@ function AffectedDocs() {
         <SectionMessage appearance="information">
           <Text>
             No docs checked for this issue yet. When it changes, Sentinel checks Confluence pages linked to it or
-            mentioning its key.
+            mentioning its key. You can also check them now.
           </Text>
         </SectionMessage>
         {refresh}
@@ -143,7 +177,7 @@ function AffectedDocs() {
     <Stack space="space.150">
       <Text color="color.text.subtle">
         {outdated
-          ? `${outdated} section${outdated === 1 ? "" : "s"} may be outdated across ${checks.length} page${checks.length === 1 ? "" : "s"}. Open a page to review the fixes.`
+          ? `${outdated} section${outdated === 1 ? "" : "s"} may be outdated across ${checks.length} page${checks.length === 1 ? "" : "s"}.`
           : checks.length === 1
             ? "The checked page is up to date."
             : `All ${checks.length} checked pages are up to date.`}
@@ -168,17 +202,19 @@ function AffectedDocs() {
           </Text>
         </Stack>
       ))}
+      {outdated > 0 && (
+        <Inline>
+          <Button appearance={reviewing ? "subtle" : "primary"} spacing="compact" onClick={() => setReviewing(!reviewing)}>
+            {reviewing ? "Hide fixes" : "Review suggested fixes"}
+          </Button>
+        </Inline>
+      )}
+      {reviewing && outdated > 0 && (
+        <ReviewList checks={checks} onChanged={() => void load()} showHeading={false} siteUrl={siteUrl} showPage />
+      )}
       {refresh}
     </Stack>
   );
-}
-
-function timeAgo(iso: string): string {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString();
 }
 
 ForgeReconciler.render(

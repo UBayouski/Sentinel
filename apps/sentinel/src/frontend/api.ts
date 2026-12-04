@@ -9,6 +9,7 @@ interface Api {
   getPageFindings: { in: void; out: { checks: PageCheck[]; people?: PagePeople; error?: string } };
   getIssueDocs: { in: void; out: { checks: PageCheck[]; error?: string } };
   getRelatedDocs: { in: void; out: { pages: RelatedDoc[]; error?: string } };
+  checkIssueDocs: { in: void; out: Result };
   checkRelatedDocs: { in: { pageIds: string[] }; out: Result };
   applyFix: { in: { pageId: string; issueKey: string; sectionId: string; text?: string }; out: Result };
   dismiss: { in: { pageId: string; issueKey: string; sectionId: string }; out: Result };

@@ -97,6 +97,7 @@ function describe(checks: PageCheck[], people = new Map<string, PagePeople>()) {
       status: f.status,
       confidence: f.confidence,
       why: f.reason,
+      ...(f.evidence?.length ? { evidence: f.evidence.slice(0, 3) } : {}),
       currentText: f.currentText,
       suggestedText: f.suggestedText,
       mayLoseFormatting: f.complex,
@@ -148,7 +149,7 @@ async function checkDocsNowImpl(input: ActionPayload, ctx?: ActionContext) {
   const refs = await findPages(issueKey);
   const res = await queueCurrentStateCheck(issueKey, refs.map((r) => r.id));
   return res.ok
-    ? { queued: true, issueKey, note: "Check started. Results are usually ready in about a minute; ask me again then." }
+    ? { queued: true, issueKey, pagesFound: refs.length, note: "Check started. Results are usually ready in about a minute; ask me again then." }
     : { queued: false, issueKey, error: res.reason };
 }
 
