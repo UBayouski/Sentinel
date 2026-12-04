@@ -1,7 +1,8 @@
 import { kvs } from "@forge/kvs";
 
 // Admin settings, edited on the Jira admin page and stored in the Jira installation's storage,
-// where the trigger and worker run. Checks queued from Confluence (agent) use the defaults.
+// where the trigger and worker run. Where Jira and Confluence are separate installations, checks
+// queued from the Confluence side (agent, MCP) can't read them and use the defaults.
 
 /** Jira fields admins can pick, mapped to the changelog names Jira uses for them. */
 export const FIELD_OPTIONS: { value: string; label: string; names: string[] }[] = [
@@ -48,8 +49,13 @@ export const DEFAULT_SETTINGS: Settings = {
 const KEY = "settings";
 
 export async function getSettings(): Promise<Settings> {
+  return (await loadSettings()).settings;
+}
+
+/** Settings, plus whether an admin has saved any in this installation's storage. */
+export async function loadSettings(): Promise<{ settings: Settings; saved: boolean }> {
   const stored = await kvs.get<Partial<Settings>>(KEY);
-  return { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
+  return { settings: { ...DEFAULT_SETTINGS, ...(stored ?? {}) }, saved: Boolean(stored) };
 }
 
 /** Validate and store. Returns the saved value. */

@@ -149,7 +149,15 @@ async function checkDocsNowImpl(input: ActionPayload, ctx?: ActionContext) {
   const refs = await findPages(issueKey);
   const res = await queueCurrentStateCheck(issueKey, refs.map((r) => r.id));
   return res.ok
-    ? { queued: true, issueKey, pagesFound: refs.length, note: "Check started. Results are usually ready in about a minute; ask me again then." }
+    ? {
+        queued: true,
+        issueKey,
+        pagesFound: refs.length,
+        note: "Check started. Results are usually ready in about a minute; ask me again then.",
+        ...(res.usedDefaults
+          ? { settingsNote: "This check ran with default settings. Settings saved on the Jira admin page apply to checks started from Jira (issue changes and the issue panel)." }
+          : {}),
+      }
     : { queued: false, issueKey, error: res.reason };
 }
 

@@ -102,6 +102,8 @@ Jira **Settings** (gear, top right) → in the **Switch settings** dropdown pick
 - limit checks to certain Confluence spaces and cap pages per change;
 - set the confidence threshold and whether to show "maybe outdated" sections.
 
+The project list applies to every check. With the install link above, Jira and Confluence are separate installs, so the other settings apply to checks started from Jira (issue changes and the issue panel); a check started from the Rovo agent in Confluence or an MCP client uses the defaults and says so in its reply.
+
 ## Replay the demo
 
 Change the issue description back to the original text: Sentinel re-checks and the page is reported up to date, which shows it doesn't flag sections that still agree with Jira. To see findings again, restore the page's original text from page history and repeat step 3.

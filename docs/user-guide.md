@@ -74,6 +74,8 @@ Jira **Settings** (gear) → **Marketplace apps** → **Stale Doc Sentinel**:
 - limit checks to certain Confluence spaces, and cap the pages checked per change
 - set the confidence threshold, and whether to show "maybe outdated" sections
 
+The project list applies to every check, including "Check docs now" and the Rovo agent. Where Jira and Confluence hold separate installs of the app, the other settings apply to checks started from Jira (issue changes and the issue panel); a check started from the Rovo agent in Confluence or an MCP client uses the defaults and says so.
+
 ## Privacy and permissions
 
 - Runs entirely on Atlassian (Forge and Forge LLM). No data leaves Atlassian.

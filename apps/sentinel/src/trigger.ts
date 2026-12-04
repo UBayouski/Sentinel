@@ -1,7 +1,7 @@
-import api, { route } from "@forge/api";
+import api, { __getRuntime, route } from "@forge/api";
 import { Queue } from "@forge/events";
 import { extractText, normalizeJiraChangelog, type AdfNode, type ChangeFact, type JiraChangelogItem } from "context-diff";
-import { getSettings, watchedFieldNames, watchesProject } from "./settings";
+import { getSettings, loadSettings, watchedFieldNames, watchesProject } from "./settings";
 import type { CheckJob } from "./types";
 
 const queue = new Queue<CheckJob>({ key: "doc-checks" });
@@ -38,11 +38,17 @@ async function enqueue(issueKey: string, facts: ChangeFact[], parentKey?: string
 /**
  * On-demand check (Rovo agent): compare linked docs with the issue's current summary and description.
  * Reads the issue as the user, so people can only trigger checks for issues they can see.
+ * The admin's project list applies here too: findings quote the issue, so an excluded project
+ * must stay out whoever asks. `usedDefaults` is set when this side can't see the admin's settings.
  */
 export async function queueCurrentStateCheck(
   issueKey: string,
   pageIds: string[] = [],
-): Promise<{ ok: boolean; reason?: string }> {
+): Promise<{ ok: boolean; reason?: string; usedDefaults?: boolean }> {
+  const { settings, saved } = await loadSettings();
+  if (!watchesProject(settings, issueKey)) {
+    return { ok: false, reason: `Sentinel isn't set to check project ${issueKey.split("-")[0]}. A Jira admin can change that in the app settings.` };
+  }
   const res = await api
     .asUser()
     .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,parent`);
@@ -59,6 +65,8 @@ export async function queueCurrentStateCheck(
   if (description) facts.push({ source, field: "Description", to: description, at });
   if (facts.length === 0) return { ok: false, reason: `${issueKey} has no summary or description to check against.` };
   await enqueue(issueKey, facts, issue.fields.parent?.key, pageIds);
-  console.log(`[trigger] on-demand check queued for ${issueKey}`);
-  return { ok: true };
+  // Nothing saved here, and not running for Jira: the admin's settings live in the Jira installation.
+  const usedDefaults = !saved && !/^ari:cloud:jira:/i.test(__getRuntime().contextAri ?? "");
+  console.log(`[trigger] on-demand check queued for ${issueKey}${usedDefaults ? " (default settings)" : ""}`);
+  return usedDefaults ? { ok: true, usedDefaults } : { ok: true };
 }

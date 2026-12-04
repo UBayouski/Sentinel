@@ -201,7 +201,9 @@ function App() {
           <Label labelFor="uncertain">Also show "maybe outdated" sections</Label>
         </Inline>
         <Text size="small" color="color.text.subtlest">
-          Changes apply to the next check. Existing findings stay until the page is checked again.
+          Changes apply to the next check. Existing findings stay until the page is checked again. The project list
+          applies to every check. On sites where Jira and Confluence hold separate installs of this app, the other
+          settings apply to checks started from Jira; checks started from the Rovo agent in Confluence use the defaults.
         </Text>
       </Section>
 

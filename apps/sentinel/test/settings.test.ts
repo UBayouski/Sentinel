@@ -8,13 +8,21 @@ vi.mock("@forge/kvs", () => ({
   },
 }));
 
-const { DEFAULT_SETTINGS, getSettings, saveSettings, watchedFieldNames, watchesProject } = await import("../src/settings");
+const { DEFAULT_SETTINGS, getSettings, loadSettings, saveSettings, watchedFieldNames, watchesProject } = await import("../src/settings");
 
 beforeEach(() => store.clear());
 
 describe("settings", () => {
   it("falls back to defaults", async () => {
     expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("tells saved settings from defaults", async () => {
+    expect((await loadSettings()).saved).toBe(false);
+    await saveSettings({ projects: ["PAY"] });
+    const loaded = await loadSettings();
+    expect(loaded.saved).toBe(true);
+    expect(loaded.settings.projects).toEqual(["PAY"]);
   });
 
   it("sanitises what the admin page sends", async () => {
