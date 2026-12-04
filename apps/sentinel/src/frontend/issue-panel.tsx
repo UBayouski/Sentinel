@@ -121,7 +121,11 @@ function AffectedDocs() {
           ? { ok: true, text: "Check started. Results usually appear within a minute; this list refreshes by itself." }
           : { ok: false, text: res.reason ?? "Couldn't start the check." },
       );
-      if (res.ok) for (const delay of [30_000, 60_000, 90_000]) setTimeout(() => void load(), delay);
+      if (res.ok) {
+        for (const delay of [30_000, 60_000, 90_000]) setTimeout(() => void load(), delay);
+        // The check is over by then: don't leave "Check started" on screen.
+        setTimeout(() => setCheckStatus(null), 90_000);
+      }
     } catch {
       setCheckStatus({ ok: false, text: "Couldn't start the check. Try again in a moment." });
     }

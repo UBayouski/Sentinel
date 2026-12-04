@@ -56,7 +56,7 @@ function App() {
         <Text>{sections.join(" · ")}</Text>
         <PeopleLine people={people} />
         {applied && <AppliedNotice />}
-        {open && <ReviewList checks={checks} onChanged={onChanged} showHeading={false} siteUrl={siteUrl} />}
+        {open && <ReviewList checks={checks} onChanged={onChanged} showHeading={false} siteUrl={siteUrl} paged />}
         <Inline>
           <Button appearance={open ? "subtle" : "primary"} onClick={() => setOpen(!open)}>
             {open ? "Hide" : "Review suggested fixes"}

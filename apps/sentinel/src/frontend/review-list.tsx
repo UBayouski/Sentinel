@@ -15,16 +15,23 @@ interface Props {
   siteUrl?: string | undefined;
   /** Show which page each finding is on (Jira issue panel, where findings span pages). */
   showPage?: boolean;
+  /** Show one finding at a time. The page banner can't scroll, so a long list would be cut off. */
+  paged?: boolean;
 }
 
 /** Findings with per-section actions and "Apply all". Used by the byline popup, the banner and the Jira issue panel. */
-export function ReviewList({ checks, onChanged, showHeading = true, siteUrl, showPage = false }: Props) {
+export function ReviewList({ checks, onChanged, showHeading = true, siteUrl, showPage = false, paged = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<{ applied: number; failed: string[]; skipped: number } | null>(null);
+  const [index, setIndex] = useState(0);
 
   const items = checks.flatMap((c) => c.findings.map((f) => ({ check: c, finding: f })));
   // "Apply all" only covers plain sections with a suggestion; links, tables or panels need a look first.
   const safe = items.filter(({ finding }) => finding.suggestedText && !finding.complex);
+
+  // The list shrinks as fixes are applied or dismissed: stay inside it.
+  const at = Math.min(index, Math.max(items.length - 1, 0));
+  const shown = paged ? items.slice(at, at + 1) : items;
 
   const applyAll = async () => {
     setBusy(true);
@@ -71,7 +78,7 @@ export function ReviewList({ checks, onChanged, showHeading = true, siteUrl, sho
         </Inline>
       )}
 
-      {items.map(({ check, finding }) => (
+      {shown.map(({ check, finding }) => (
         <FindingCard
           key={`${check.pageId}:${check.issueKey}:${finding.sectionId}`}
           pageId={check.pageId}
@@ -83,6 +90,20 @@ export function ReviewList({ checks, onChanged, showHeading = true, siteUrl, sho
           onDone={onChanged}
         />
       ))}
+
+      {paged && items.length > 1 && (
+        <Inline space="space.100" alignBlock="center">
+          <Button spacing="compact" isDisabled={at === 0} onClick={() => setIndex(at - 1)}>
+            Previous
+          </Button>
+          <Button spacing="compact" isDisabled={at >= items.length - 1} onClick={() => setIndex(at + 1)}>
+            Next
+          </Button>
+          <Text size="small" color="color.text.subtle">
+            {at + 1} of {items.length}
+          </Text>
+        </Inline>
+      )}
     </Stack>
   );
 }

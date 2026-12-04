@@ -35,6 +35,8 @@ function App() {
   const [data, setData] = useState<Loaded | null>(null);
   const [s, setS] = useState<Settings | null>(null);
   const [extra, setExtra] = useState("");
+  // The text box is uncontrolled (a controlled one loses fast typing); a new key shows a new saved value.
+  const [extraKey, setExtraKey] = useState(0);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -44,6 +46,7 @@ function App() {
         setData(d);
         setS(d.settings);
         setExtra(d.settings.extraFields.join(", "));
+        setExtraKey((k) => k + 1);
       })
       .catch(() => setLoadFailed(true));
   }, []);
@@ -80,6 +83,7 @@ function App() {
       })) as { ok: boolean; settings: Settings };
       setS(res.settings);
       setExtra(res.settings.extraFields.join(", "));
+      setExtraKey((k) => k + 1);
       setStatus("saved");
     } catch {
       setStatus("error");
@@ -135,9 +139,10 @@ function App() {
         <Stack space="space.050">
           <Label labelFor="extra">Other fields (custom fields)</Label>
           <Textfield
+            key={extraKey}
             id="extra"
             placeholder="Business rules, Requirements"
-            value={extra}
+            defaultValue={extra}
             onChange={(e) => {
               setExtra(e.target.value);
               setStatus("idle");

@@ -74,7 +74,8 @@ export function FindingCard({ pageId, issueKey, finding, onDone, siteUrl, pageTi
         </Text>
 
         {editing ? (
-          <TextArea value={text} onChange={(e) => setText(e.target.value)} />
+          // Uncontrolled: a controlled field loses characters when typing is faster than the bridge round trip.
+          <TextArea defaultValue={startText} minimumRows={5} resize="vertical" onChange={(e) => setText(e.target.value)} />
         ) : (
           finding.suggestedText && <Text color="color.text.success">Suggested: {truncate(finding.suggestedText)}</Text>
         )}
