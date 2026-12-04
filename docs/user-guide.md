@@ -85,4 +85,4 @@ The project list applies to every check, including "Check docs now" and the Rovo
 
 ## Support
 
-Report problems or ask questions at https://github.com/UBayouski/Sentinel/issues.
+Report problems or ask questions at https://github.com/UBayouski/Sentinel/issues. Support hours and response targets: [support.md](support.md).
