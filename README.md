@@ -1,11 +1,11 @@
-# Sentinel workspace
+# Stale Doc Sentinel
 
 Codegeist 2026 entry **Stale Doc Sentinel**. Its open-source core library, [`context-diff`](https://www.npmjs.com/package/context-diff), lives in its own repo.
 
 | Path | What | Visibility |
 |---|---|---|
 | [`context-diff`](https://github.com/UBayouski/context-diff) (npm dependency) | Generic engine: ADF sections, change facts, prefilter, resolvers, LLM check runner | **Public** (Apache-2.0), own repo |
-| `apps/sentinel` | Forge app: Jira trigger, async worker, Forge LLM adapter, private prompt, storage, UI | Private |
+| This repo (`manifest.yml`, `src/`, `test/`) | Forge app: Jira trigger, async worker, Forge LLM adapter, private prompt, storage, UI | Private |
 
 Design doc: `../hackathon/codegeist-2026/sentinel-design.md`
 
@@ -36,7 +36,7 @@ pnpm typecheck
 1. Get a free developer site: http://go.atlassian.com/cloud-dev
 2. `npm install -g @forge/cli`, then `forge login` (needs an Atlassian API token)
 3. `pnpm install`
-4. `cd apps/sentinel && forge register --developer-space-id <id>` (done: app registered in Developer Space "IoT Forge")
+4. `forge register --developer-space-id <id>` (done: app registered in Developer Space "IoT Forge")
 5. `forge lint`. It validates module and scope names. Fix whatever it flags first.
 6. `forge deploy && forge install` (pick Jira and Confluence on the same site)
 7. Demo data: fill in `.env` (see `.env.example`), then
@@ -49,7 +49,7 @@ pnpm typecheck
 ## Week-1 spikes (all done)
 
 - [x] `forge lint` passes (2026-11-08): `llm` module shape, consumer `function:` form, granular scope names, runtime `nodejs22.x`
-- [x] Forge bundles the pnpm-workspace `context-diff` package (deployed 2026-11-08). App relative imports must be extensionless, and tsconfig must not set `noEmit` (Forge ts-loader uses it)
+- [x] Forge bundles the `context-diff` package (deployed 2026-11-08). App relative imports must be extensionless, and tsconfig must not set `noEmit` (Forge ts-loader uses it)
 - [x] Forge LLMs available (2026-11-08): Claude models incl. `claude-sonnet-5` (default pick). Newer models reject `temperature`
 - [x] Jira `avi:jira:updated:issue` payload includes `changelog.items`; both resolvers find the linked page (2026-11-08)
 - [x] Byline popup shows findings stored by the Jira-side worker (2026-11-08, after moving storage to a page property)
@@ -68,7 +68,7 @@ pnpm typecheck
 
 ## Teamwork Graph (one-time setup)
 
-Sentinel uses the graph for three things (`apps/sentinel/src/twg.ts`):
+Sentinel uses the graph for three things (`src/twg.ts`):
 
 | Variable | What it finds |
 |---|---|

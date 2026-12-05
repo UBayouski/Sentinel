@@ -5,11 +5,11 @@
 // installed until its listing is approved, and a listed app can't be shared through the developer
 // console. Keeping the listing on its own app ID keeps the judges' install link and installs intact.
 //
-// Usage (from sentinel/):
+// Usage (from the repo root):
 //   node scripts/deploy-marketplace.mjs [forge deploy args, e.g. -e production]
 //   node scripts/deploy-marketplace.mjs --forge variables set -e production KEY value
 //   node scripts/deploy-marketplace.mjs --print   (show the rewritten manifest only)
-// The app ID comes from MARKETPLACE_APP_ID or apps/sentinel/marketplace.app-id (just the UUID).
+// The app ID comes from MARKETPLACE_APP_ID or marketplace.app-id in the repo root (just the UUID).
 // manifest.yml is rewritten for the deploy and always restored afterwards.
 
 import { spawnSync } from "node:child_process";
@@ -17,13 +17,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const appDir = join(dirname(fileURLToPath(import.meta.url)), "..", "apps", "sentinel");
+const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = join(appDir, "manifest.yml");
 const idFile = join(appDir, "marketplace.app-id");
 
 const appId = (process.env.MARKETPLACE_APP_ID ?? (existsSync(idFile) ? readFileSync(idFile, "utf8") : "")).trim();
 if (!/^[0-9a-f-]{36}$/i.test(appId)) {
-  console.error("Set MARKETPLACE_APP_ID or write the UUID to apps/sentinel/marketplace.app-id.");
+  console.error("Set MARKETPLACE_APP_ID or write the UUID to marketplace.app-id.");
   process.exit(1);
 }
 

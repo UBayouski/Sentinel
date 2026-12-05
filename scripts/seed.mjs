@@ -171,7 +171,7 @@ async function setDescription(text, label) {
     });
     log(`restored page ${state.pageId} to the original spec`);
   }
-  if (label === "changed") console.log(`Watch: cd apps/sentinel && forge logs -e development\nThen open: ${state.pageUrl}`);
+  if (label === "changed") console.log(`Watch: forge logs -e development\nThen open: ${state.pageUrl}`);
 }
 
 // ---------------------------------------------------------------------------

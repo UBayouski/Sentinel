@@ -42,7 +42,7 @@ Teams change requirements in Jira every day, and the Confluence spec quietly goe
 | Banner | 1120×548 (done: `docs/assets/banner-1120x548.png`, source `docs/assets/banner.html`) |
 | 3 highlight screenshots | 1840×900, plus 580×330 crops (to do) |
 
-Re-render the banner after editing `banner.html` (from `sentinel/`):
+Re-render the banner after editing `banner.html` (from the repo root):
 `chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1120,548 --screenshot=docs/assets/banner-1120x548.png docs/assets/banner.html`
 
 ## Links

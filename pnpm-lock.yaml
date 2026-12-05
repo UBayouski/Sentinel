@@ -7,7 +7,41 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@forge/api':
+        specifier: ^8.4.0
+        version: 8.4.0(typescript@5.9.3)
+      '@forge/bridge':
+        specifier: '*'
+        version: 7.2.1(@types/react@18.3.31)(react@18.3.1)(typescript@5.9.3)
+      '@forge/events':
+        specifier: ^3.0.9
+        version: 3.0.9(typescript@5.9.3)
+      '@forge/kvs':
+        specifier: ^2.1.1
+        version: 2.1.1(typescript@5.9.3)
+      '@forge/llm':
+        specifier: ^1.0.9
+        version: 1.0.9(typescript@5.9.3)
+      '@forge/react':
+        specifier: ^12.4.0
+        version: 12.4.0(prop-types@15.8.1)(react-dom@18.3.1(react@18.3.1))(typescript@5.9.3)
+      '@forge/resolver':
+        specifier: ^2.0.2
+        version: 2.0.2(typescript@5.9.3)
+      context-diff:
+        specifier: ^0.1.0
+        version: 0.1.0
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.31
       typescript:
         specifier: ^5.9.0
         version: 5.9.3

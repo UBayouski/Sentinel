@@ -5,7 +5,7 @@
 //   2. Open DevTools → Console (F12). Chrome may ask you to type "allow pasting" first.
 //   3. Paste this whole file and press Enter.
 // It prints the `forge variables set` commands to run next. Re-running is safe: identical
-// queries return the existing keys. The Cypher must match TWG_CYPHER in apps/sentinel/src/twg.ts.
+// queries return the existing keys. The Cypher must match TWG_CYPHER in src/twg.ts.
 
 (async () => {
   const apps = {
@@ -51,9 +51,9 @@
       // Quoted: in PowerShell an unquoted a,b becomes two arguments.
       if (keys.length) commands.push(`forge variables set -e production ${variable} "${keys.join(",")}"`);
     }
-    const prefix = label === "main" ? "cd apps/sentinel && " : "node scripts/deploy-marketplace.mjs --forge ";
-    console.log(`\n[${label}] run from sentinel/ (repeat with -e development if you use it):\n` +
-      commands.map((c) => (label === "main" ? `  (cd apps/sentinel && ${c})` : `  ${prefix}${c.replace(/^forge /, "")}`)).join("\n"));
+    const prefix = label === "main" ? "" : "node scripts/deploy-marketplace.mjs --forge ";
+    console.log(`\n[${label}] run from the repo root (repeat with -e development if you use it):\n` +
+      commands.map((c) => (label === "main" ? `  ${c}` : `  ${prefix}${c.replace(/^forge /, "")}`)).join("\n"));
   }
   if (failed) console.warn(`\n${failed} quer${failed === 1 ? "y" : "ies"} failed to register. Copy the output above and share it.`);
 })();

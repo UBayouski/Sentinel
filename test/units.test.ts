@@ -100,7 +100,7 @@ describe("collectPeople", () => {
 
 describe("registration script", () => {
   it("registers exactly the Cypher the app documents", () => {
-    const script = readFileSync(new URL("../../../scripts/register-twg-queries.js", import.meta.url), "utf8")
+    const script = readFileSync(new URL("../scripts/register-twg-queries.js", import.meta.url), "utf8")
       .replace(/\$\{RELATED\}/g, "jira_work_item_has_child_jira_work_item|jira_work_item_links_jira_work_item|jira_work_item_blocks_jira_work_item");
     for (const cypher of Object.values(TWG_CYPHER).flatMap((q) => Object.values(q))) expect(script).toContain(cypher);
   });
