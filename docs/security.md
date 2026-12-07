@@ -75,11 +75,12 @@ Log:
 |---|---|---|
 | 2026-12-07 | Access review | Forge apps (judges' copy and Marketplace copy): 1 contributor, the owner. GitHub repositories Sentinel, Impact and context-diff: owner only, no deploy keys, webhooks, Actions secrets or pending invitations. No changes needed. |
 | 2026-12-07 | SBOM | `sbom.cdx.json`: 168 components; `pnpm audit --prod` reports no known vulnerabilities. |
+| 2026-12-07 | Incident plan test | Scenario: a customer reports that the Doc Steward applied a fix to a page they cannot view. Walked through: investigation starts from the Forge logs and invocation metrics in the developer console; the P1 service desk form opens; containment is to disable the `apply-doc-fix` action and deploy to both apps; the customer communication template link works. Gap found: the plan said the phone number is kept in the Partner Portal, but the portal has no phone field. Fixed: the phone number goes in the P1 ticket, and the Security contact is set in the security questionnaire. |
 
 ## Contacts
 
-- Security contact: Uladzislau Bayouski, support@bayouski.net. The phone number is kept in the Marketplace
-  Partner Portal contacts, not here.
+- Security contact: Uladzislau Bayouski, support@bayouski.net. This is also the app's Security contact in the
+  Marketplace partner security questionnaire. A phone number is given in the P1 ticket itself, not here.
 - Atlassian: the ecosystem service desk linked above; AMS tickets on ecosystem.atlassian.net.
 
 This plan is reviewed at least once a year and after every incident.
