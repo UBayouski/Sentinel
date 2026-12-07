@@ -38,3 +38,4 @@ Not covered: changes to your Confluence content beyond the fixes you apply throu
 
 - [User guide](user-guide.md)
 - [Privacy policy](privacy.md)
+- [Security and incident response](security.md)

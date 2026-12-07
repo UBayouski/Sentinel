@@ -198,6 +198,15 @@ permissions:
     - read:graph:user:atlassian
 
 app:
+  # Required for rovo:mcp from 5 Jan 2027 (Forge changelog, 27 Nov 2026). Metadata only.
+  rovo:
+    tag: sentinel
+    description: Finds Confluence docs that Jira changes made outdated and applies reviewed fixes.
+    keywords:
+      - stale-docs
+      - documentation
+      - jira
+      - confluence
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/4984e5e6-fa64-4fe2-9a1b-2634ff2c3c4e
