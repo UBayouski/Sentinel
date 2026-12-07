@@ -61,6 +61,21 @@ or where the app is used to do so.
 6. **Review** after the incident: indicators of compromise, lessons learned and logging improvements. Findings
    are added to the same Atlassian ticket.
 
+## Routine checks
+
+| Check | How often | What is done |
+|---|---|---|
+| Access review | Every quarter | Check who can reach the app and its code: contributors of both Forge apps in the developer console, collaborators, deploy keys, webhooks and Actions secrets of the GitHub repositories, and active Atlassian API tokens. Remove anything not needed. |
+| SBOM | Every production release | Run `pnpm sbom` and commit the updated `sbom.cdx.json` (CycloneDX 1.5, production dependencies) with the release, together with a clean `pnpm audit --prod`. |
+| Incident plan test | Every year | Walk through a realistic incident scenario against this plan, check every link and contact still works, and fix what the walkthrough shows. |
+
+Log:
+
+| Date | Check | Result |
+|---|---|---|
+| 2026-12-07 | Access review | Forge apps (judges' copy and Marketplace copy): 1 contributor, the owner. GitHub repositories Sentinel, Impact and context-diff: owner only, no deploy keys, webhooks, Actions secrets or pending invitations. No changes needed. |
+| 2026-12-07 | SBOM | `sbom.cdx.json`: 168 components; `pnpm audit --prod` reports no known vulnerabilities. |
+
 ## Contacts
 
 - Security contact: Uladzislau Bayouski, support@bayouski.net. The phone number is kept in the Marketplace

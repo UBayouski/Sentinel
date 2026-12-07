@@ -6,7 +6,8 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "sbom": "node scripts/sbom.mjs"
   },
   "dependencies": {
     "@forge/api": "^8.4.0",
