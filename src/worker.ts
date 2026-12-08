@@ -2,7 +2,7 @@ import api from "@forge/api";
 import type { AsyncEvent } from "@forge/events";
 import { actionable, checkClaims, prefilter, resolveLinkedContent, splitSections } from "context-diff";
 import { PAGE_RESOLVERS, getPage, pagesInSpaces } from "./confluence";
-import { hasRichContent, mergeFindings, prioritise } from "./findings";
+import { hasRichContent, mergeFindings, prioritise, quotesFound } from "./findings";
 import { hash } from "./hash";
 import { forgeLlm } from "./llm";
 import { buildPrompt } from "./prompt";
@@ -65,7 +65,7 @@ export async function checkWorker(event: AsyncEvent<CheckJob>): Promise<void> {
         if (!s) return [];
         // The library only spots tables and panels; links and other inline formatting count too.
         const body = page.doc.content.slice(s.heading === null ? s.range[0] : s.range[0] + 1, s.range[1]);
-        return [{ ...f, heading: s.heading, currentText: s.text, textHash: hash(s.text), complex: s.complex || hasRichContent(body), fields }];
+        return [{ ...f, heading: s.heading, currentText: s.text, textHash: hash(s.text), complex: s.complex || hasRichContent(body), fields, quoteFound: quotesFound(f.evidence, s.text) }];
       });
       // Earlier findings stay unless this run re-judged them for the same field (or they were fixed).
       const previous = (await getPageCheck(page.id, issueKey, api.asApp()))?.findings ?? [];

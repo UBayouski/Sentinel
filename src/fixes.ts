@@ -47,6 +47,10 @@ export async function applyFinding(input: FixRequest): Promise<FixResult> {
   if (!current || hash(current.text) !== finding.textHash) {
     return { ok: false, reason: "This section was edited since the check. Re-run the check first." };
   }
+  // Without a quote from the section, the suggestion may rest on something the page doesn't say: only a person's own text goes in.
+  if (!text?.trim() && finding.quoteFound === false) {
+    return { ok: false, reason: "The quotes behind this finding weren't found in the section, so it can't be applied as suggested. Check the section and apply your own text, or dismiss it." };
+  }
   const replacement = text?.trim() ? text : finding.suggestedText;
   if (!replacement) return { ok: false, reason: "There is no suggested text for this section." };
 

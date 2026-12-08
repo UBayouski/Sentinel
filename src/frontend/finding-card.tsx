@@ -38,7 +38,8 @@ export function FindingCard({ pageId, issueKey, finding, onDone, siteUrl, pageTi
   };
 
   const evidence = (finding.evidence ?? []).filter(Boolean).slice(0, 2);
-  const canApply = editing ? text.trim().length > 0 : Boolean(finding.suggestedText);
+  const unverified = finding.quoteFound === false;
+  const canApply = editing ? text.trim().length > 0 : Boolean(finding.suggestedText) && !unverified;
 
   return (
     <Box padding="space.150" backgroundColor="elevation.surface.raised">
@@ -80,6 +81,14 @@ export function FindingCard({ pageId, issueKey, finding, onDone, siteUrl, pageTi
           finding.suggestedText && <Text color="color.text.success">Suggested: {truncate(finding.suggestedText)}</Text>
         )}
 
+        {unverified && (
+          <SectionMessage appearance="warning">
+            <Text>
+              The quoted text wasn't found in this section, so the suggestion can't be applied as is. Check the
+              section: edit the fix and apply your own text, or dismiss it.
+            </Text>
+          </SectionMessage>
+        )}
         {finding.complex && (
           <SectionMessage appearance="information">
             <Text>

@@ -2,14 +2,15 @@ import api from "@forge/api";
 import Resolver from "@forge/resolver";
 import { visibleToUser } from "./confluence";
 import { applyFinding, dismissFinding, outcome, type FixRequest } from "./fixes";
-import { getIssueChecks, getPageChecks } from "./store";
+import { summariseSpace } from "./overview";
+import { getIssueChecks, getPageChecks, spacePages } from "./store";
 import { queueCurrentStateCheck } from "./trigger";
 import { findRelatedPages, pagePeople } from "./twg";
 import { pageIdOf } from "./validate";
 
 const resolver = new Resolver();
 
-type Ctx = { extension?: { content?: { id?: string | number }; issue?: { key?: string } } };
+type Ctx = { extension?: { content?: { id?: string | number }; issue?: { key?: string }; space?: { key?: string } } };
 
 /** Findings for the page the user is looking at (byline popup and page banner). */
 resolver.define("getPageFindings", async ({ context }) => {
@@ -86,6 +87,21 @@ resolver.define("dismiss", async ({ payload }) => {
   const res = await dismissFinding(payload as unknown as FixRequest);
   console.log(`[ui] dismiss`, outcome(res));
   return res;
+});
+
+/** Space overview: every page in this space with open findings, read as the user. */
+resolver.define("getSpaceOverview", async ({ context }) => {
+  const spaceKey = (context as Ctx).extension?.space?.key;
+  if (!spaceKey) return { error: "Couldn't tell which space this is." };
+  try {
+    const { pages, truncated } = await spacePages(String(spaceKey), api.asUser());
+    const overview = summariseSpace(pages, truncated);
+    console.log(`[ui] getSpaceOverview: ${overview.scanned} page(s), ${overview.rows.length} with findings`);
+    return { overview };
+  } catch (e) {
+    console.warn("[ui] getSpaceOverview failed", String(e));
+    return { error: "Couldn't read this space. Try again in a moment." };
+  }
 });
 
 export const uiResolver = resolver.getDefinitions();

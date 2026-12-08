@@ -67,3 +67,32 @@ export function prioritise<T extends { id: string }>(found: T[], requested: T[],
   ];
   return merged.slice(0, Math.max(1, limit));
 }
+
+/** Lower case, straight quotes and dashes, no list markers, single spaces: how quotes are compared with page text. */
+export function normalizeQuote(s: string): string {
+  return s
+    .normalize("NFKC")
+    .replace(/[‘’‚′]/g, "'")
+    .replace(/[“”„″]/g, '"')
+    .replace(/[‐-―−]/g, "-")
+    .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Whether at least one evidence quote really occurs in the section text. The model is asked to quote the
+ * outdated statement verbatim; a quote it made up, or took from elsewhere, doesn't count. Ellipses split a
+ * quote into parts that must each occur; surrounding quote marks and trailing punctuation are ignored.
+ */
+export function quotesFound(evidence: readonly string[] | undefined, sectionText: string): boolean {
+  const text = normalizeQuote(sectionText);
+  return (evidence ?? []).some((q) => {
+    const parts = normalizeQuote(q)
+      .split(/\.{3}|…/)
+      .map((p) => p.replace(/^["'\s]+/, "").replace(/^(?:[-*•]|\d+[.)])\s+/, "").replace(/["'\s.,;:!?]+$/, ""))
+      .filter((p) => p.length > 0);
+    return parts.length > 0 && parts.join("").length >= 8 && parts.every((p) => text.includes(p));
+  });
+}

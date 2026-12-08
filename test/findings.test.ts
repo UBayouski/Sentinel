@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasRichContent, mergeFindings, prioritise } from "../src/findings";
+import { hasRichContent, mergeFindings, prioritise, quotesFound } from "../src/findings";
 import type { StoredFinding } from "../src/types";
 
 const finding = (sectionId: string, extra: Partial<StoredFinding> = {}): StoredFinding => ({
@@ -114,5 +114,33 @@ describe("prioritise", () => {
   });
   it("doesn't duplicate a requested page that was also found", () => {
     expect(prioritise([ref("1"), ref("2")], [ref("2")], 8).map((r) => r.id)).toEqual(["2", "1"]);
+  });
+});
+
+describe("quotesFound", () => {
+  const section = "Failed card payments are retried automatically 3 times with exponential backoff.\nFirst retry after 1 minute\nThe customer is not notified until all retries have failed.";
+
+  it("finds a quote copied from the section", () => {
+    expect(quotesFound(["Failed card payments are retried automatically 3 times"], section)).toBe(true);
+  });
+  it("ignores case, smart quotes, list markers, line breaks and surrounding punctuation", () => {
+    expect(quotesFound(["“- first retry after 1 minute.”"], section)).toBe(true);
+    expect(quotesFound(["with exponential backoff. First retry after 1 minute"], section)).toBe(true);
+  });
+  it("accepts a quote shortened with an ellipsis when every part is in the section", () => {
+    expect(quotesFound(["Failed card payments are retried… 3 times"], section)).toBe(true);
+    expect(quotesFound(["Failed card payments are retried ... 5 times"], section)).toBe(false);
+  });
+  it("is false when no quote occurs in the section", () => {
+    expect(quotesFound(["Payments are retried 5 times"], section)).toBe(false);
+    expect(quotesFound(["NEW: no automatic retries"], section)).toBe(false);
+    expect(quotesFound([], section)).toBe(false);
+    expect(quotesFound(undefined, section)).toBe(false);
+  });
+  it("needs one matching quote, not all of them (the other may quote the change)", () => {
+    expect(quotesFound(["failed card payments are NOT retried automatically", "retried automatically 3 times"], section)).toBe(true);
+  });
+  it("doesn't count very short fragments", () => {
+    expect(quotesFound(["3 times"], section)).toBe(false);
   });
 });

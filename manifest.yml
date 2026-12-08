@@ -37,6 +37,15 @@ modules:
       resolver:
         function: settings-resolver
 
+  confluence:spacePage:
+    - key: sentinel-space-overview
+      title: Stale docs
+      route: stale-docs
+      resource: space-overview-ui
+      render: native
+      resolver:
+        function: ui-resolver
+
   confluence:pageBanner:
     - key: sentinel-banner
       resource: banner-ui
@@ -181,6 +190,8 @@ resources:
     path: src/frontend/banner.tsx
   - key: settings-ui
     path: src/frontend/settings.tsx
+  - key: space-overview-ui
+    path: src/frontend/space-overview.tsx
   - key: agent-prompt
     path: src/agent-prompt
   - key: agent-icon

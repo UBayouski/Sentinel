@@ -101,6 +101,7 @@ function describe(checks: PageCheck[], people = new Map<string, PagePeople>()) {
       currentText: f.currentText,
       suggestedText: f.suggestedText,
       mayLoseFormatting: f.complex,
+      ...(f.quoteFound === false ? { quoteNotFound: true } : {}),
     })),
   }));
 }

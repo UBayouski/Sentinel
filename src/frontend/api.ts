@@ -1,4 +1,5 @@
 import { invoke } from "@forge/bridge";
+import type { SpaceOverview } from "../overview";
 import type { PageCheck } from "../types";
 import type { GraphPageRef, PagePeople } from "../twg";
 
@@ -13,6 +14,7 @@ interface Api {
   checkRelatedDocs: { in: { pageIds: string[] }; out: Result };
   applyFix: { in: { pageId: string; issueKey: string; sectionId: string; text?: string }; out: Result };
   dismiss: { in: { pageId: string; issueKey: string; sectionId: string }; out: Result };
+  getSpaceOverview: { in: void; out: { overview?: SpaceOverview; error?: string } };
 }
 
 /** Typed wrapper around invoke. Without the metadata option, invoke resolves to the resolver's return value. */

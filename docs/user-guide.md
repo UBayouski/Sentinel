@@ -32,6 +32,8 @@ Checks run in the background and take about a minute.
   
   **Apply all** fixes every plain-text section at once.
 - **Apply** creates a new page version under your name and changes only that section. If someone edited the section after the check, Sentinel refuses to overwrite it.
+- Each finding quotes the statement that is now wrong, and Sentinel checks that the quote is really in the section. If it isn't, the finding is marked for a person to check: its suggestion can't be applied with one click, but you can edit and apply your own text, or dismiss it.
+- **Stale docs** (space sidebar → **Space apps**) lists every page in the space that has outdated sections, with the sections, the Jira issues that caused them and when they were checked.
 
 ## In Jira
 

@@ -18,6 +18,8 @@ export interface StoredFinding extends Finding {
   complex: boolean;
   /** Issue fields (lower case) whose change produced this finding. */
   fields?: string[];
+  /** Whether one of the evidence quotes was found in the section text. Missing on findings stored before this check existed. */
+  quoteFound?: boolean;
 }
 
 /** Findings for one page caused by one issue. KVS key: f:{pageId}:{issueKey} */

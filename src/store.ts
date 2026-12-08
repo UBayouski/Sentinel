@@ -1,5 +1,6 @@
 import api, { route } from "@forge/api";
 import { kvs } from "@forge/kvs";
+import type { SpacePage } from "./overview";
 import type { IssueIndex, PageCheck } from "./types";
 
 // Findings live on the Confluence page as a content property, so both installations
@@ -110,4 +111,39 @@ export async function removeFinding(pageId: string, issue: string, sectionId: st
       everyIssue || c.issueKey === issue ? { ...c, findings: c.findings.filter((f) => f.sectionId !== sectionId) } : c,
     ),
   );
+}
+
+const SPACE_KEY = /^[A-Za-z0-9~_-]{1,255}$/;
+const SCAN_PAGE_SIZE = 50;
+const SCAN_LIMIT = 500;
+
+interface SearchContent {
+  id: string;
+  title: string;
+  _links?: { webui?: string };
+  metadata?: { properties?: Record<string, { value?: PropertyValue } | undefined> };
+}
+
+/**
+ * Every page of a space the user can see, with the checks stored on it. One search returns the pages and
+ * their findings property together, so a space of up to 500 pages takes at most 10 requests.
+ */
+export async function spacePages(spaceKey: string, as: Fetcher): Promise<{ pages: SpacePage[]; truncated: boolean }> {
+  if (!SPACE_KEY.test(spaceKey)) throw new Error("Invalid space key.");
+  const cql = `space = "${spaceKey}" AND type = page ORDER BY lastmodified DESC`;
+  const pages: SpacePage[] = [];
+  for (let start = 0; start < SCAN_LIMIT; start += SCAN_PAGE_SIZE) {
+    const res = await as.requestConfluence(
+      route`/wiki/rest/api/content/search?cql=${cql}&start=${start}&limit=${SCAN_PAGE_SIZE}&expand=metadata.properties.${PROPERTY_KEY}`,
+    );
+    if (!res.ok) throw new Error(`space search: HTTP ${res.status}`);
+    const body = (await res.json()) as { results?: SearchContent[]; _links?: { base?: string; next?: string } };
+    for (const c of body.results ?? []) {
+      const value = c.metadata?.properties?.[PROPERTY_KEY]?.value;
+      const url = body._links?.base && c._links?.webui ? body._links.base + c._links.webui : undefined;
+      pages.push({ id: String(c.id), title: c.title, ...(url ? { url } : {}), checks: Array.isArray(value?.checks) ? value.checks : [] });
+    }
+    if (!body._links?.next || (body.results ?? []).length < SCAN_PAGE_SIZE) return { pages, truncated: false };
+  }
+  return { pages, truncated: true };
 }

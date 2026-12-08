@@ -64,6 +64,8 @@ You should see:
 - **In Jira**, the issue's **Apps** button (under the title) → **Docs affected by this issue** lists the page and its status. **Review suggested fixes** offers the same Apply, Edit and Dismiss without leaving Jira, and **Check docs now** re-checks the docs against the issue as it is now.
 - **Findings stay until they are dealt with.** Move the issue to another status or add a label: the findings are still there. They go away when a fix is applied or dismissed, the section is edited, or the same field changes again and the section agrees with it.
 - **Who can fix it:** the banner and popup show the page's owner and contributors, found with Teamwork Graph.
+- **Quotes are checked:** each finding quotes the statement that is now wrong, and Sentinel checks that the quote really is in the section. If it isn't, the finding says so and its suggestion can't be applied with one click (you can still edit and apply your own text, or dismiss it).
+- **The whole space:** in the space sidebar, **Space apps** → **Stale docs** lists every page in the space with outdated sections, which sections, the issue that caused them and when they were checked.
 
 ### Teamwork Graph: docs of related issues (optional, 2 minutes)
 
@@ -73,7 +75,7 @@ You should see:
 
 ## 4. Doc Steward (Rovo agent)
 
-Open the Jira issue, click **Ask Rovo** → pick **Doc Steward** and try:
+Open the Jira issue, click **Ask Rovo** → pick **Doc Steward** and try the prompts below. Rovo may list **Doc Steward twice**, because the app is installed separately in Jira and Confluence. Both are the same agent; pick either.
 
 - "Which docs are stale because of this issue?"
 - "Apply the retry policy fix." (Rovo asks you to confirm before anything changes.)

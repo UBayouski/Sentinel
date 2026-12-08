@@ -27,7 +27,7 @@ export function ReviewList({ checks, onChanged, showHeading = true, siteUrl, sho
 
   const items = checks.flatMap((c) => c.findings.map((f) => ({ check: c, finding: f })));
   // "Apply all" only covers plain sections with a suggestion; links, tables or panels need a look first.
-  const safe = items.filter(({ finding }) => finding.suggestedText && !finding.complex);
+  const safe = items.filter(({ finding }) => finding.suggestedText && !finding.complex && finding.quoteFound !== false);
 
   // The list shrinks as fixes are applied or dismissed: stay inside it.
   const at = Math.min(index, Math.max(items.length - 1, 0));

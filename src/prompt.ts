@@ -24,7 +24,7 @@ ${docs}
 
 ## Rules
 - The NEW value ("→" side) is the truth now. The old value only tells you what changed.
-- "outdated": the section explicitly states something that is false under the NEW value. Quote that statement in evidence.
+- "outdated": the section explicitly states something that is false under the NEW value. Copy that statement from the section word for word, as the first entry of evidence. It is checked against the page; a finding whose quote is not in the section cannot be applied.
 - "ok": the section agrees with the NEW value, is unrelated, or is only general/introductory. A section that merely lacks detail is "ok".
 - "uncertain": it may contradict the NEW value but the wording is ambiguous.
 - Only judge against the change above, not general knowledge or best practice.
