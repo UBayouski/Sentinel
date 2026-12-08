@@ -1,6 +1,6 @@
-import api, { route } from "@forge/api";
+import api, { assumeTrustedRoute, route } from "@forge/api";
 import { kvs } from "@forge/kvs";
-import type { SpacePage } from "./overview";
+import { nextSearchPath, type SpacePage } from "./overview";
 import type { IssueIndex, PageCheck } from "./types";
 
 // Findings live on the Confluence page as a content property, so both installations
@@ -131,19 +131,25 @@ interface SearchContent {
 export async function spacePages(spaceKey: string, as: Fetcher): Promise<{ pages: SpacePage[]; truncated: boolean }> {
   if (!SPACE_KEY.test(spaceKey)) throw new Error("Invalid space key.");
   const cql = `space = "${spaceKey}" AND type = page ORDER BY lastmodified DESC`;
+  const expand = `metadata.properties.${PROPERTY_KEY}`;
   const pages: SpacePage[] = [];
-  for (let start = 0; start < SCAN_LIMIT; start += SCAN_PAGE_SIZE) {
-    const res = await as.requestConfluence(
-      route`/wiki/rest/api/content/search?cql=${cql}&start=${start}&limit=${SCAN_PAGE_SIZE}&expand=metadata.properties.${PROPERTY_KEY}`,
-    );
+  const seen = new Set<string>();
+  // Search pages with a cursor: follow the "next" link Confluence returns (a short batch doesn't mean the end).
+  let next: ReturnType<typeof route> | null = route`/wiki/rest/api/content/search?cql=${cql}&limit=${SCAN_PAGE_SIZE}&expand=${expand}`;
+  while (next && pages.length < SCAN_LIMIT) {
+    const res = await as.requestConfluence(next);
     if (!res.ok) throw new Error(`space search: HTTP ${res.status}`);
     const body = (await res.json()) as { results?: SearchContent[]; _links?: { base?: string; next?: string } };
     for (const c of body.results ?? []) {
+      if (seen.has(String(c.id))) continue;
+      seen.add(String(c.id));
       const value = c.metadata?.properties?.[PROPERTY_KEY]?.value;
       const url = body._links?.base && c._links?.webui ? body._links.base + c._links.webui : undefined;
       pages.push({ id: String(c.id), title: c.title, ...(url ? { url } : {}), checks: Array.isArray(value?.checks) ? value.checks : [] });
     }
-    if (!body._links?.next || (body.results ?? []).length < SCAN_PAGE_SIZE) return { pages, truncated: false };
+    const path = nextSearchPath(body._links?.next, expand);
+    next = path ? assumeTrustedRoute(path) : null;
   }
-  return { pages, truncated: true };
+  return { pages, truncated: next !== null };
 }
+

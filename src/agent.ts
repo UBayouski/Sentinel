@@ -7,6 +7,7 @@ import { getIssueChecks, getPageChecks } from "./store";
 import { queueCurrentStateCheck } from "./trigger";
 import { pagePeople, relatedIssuesResolver, teamworkGraphResolver, type GraphPageRef, type PagePeople } from "./twg";
 import type { PageCheck } from "./types";
+import { quoteBlocked } from "./findings";
 
 // Rovo "Doc Steward" actions. Inputs arrive as top-level payload fields; payload.context says
 // where the user is chatting (a Jira issue, a Confluence page, or nowhere in particular).
@@ -101,7 +102,7 @@ function describe(checks: PageCheck[], people = new Map<string, PagePeople>()) {
       currentText: f.currentText,
       suggestedText: f.suggestedText,
       mayLoseFormatting: f.complex,
-      ...(f.quoteFound === false ? { quoteNotFound: true } : {}),
+      ...(quoteBlocked(f) ? { quoteNotFound: true } : {}),
     })),
   }));
 }

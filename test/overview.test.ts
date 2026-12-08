@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summariseSpace, type SpacePage } from "../src/overview";
+import { nextSearchPath, summariseSpace, type SpacePage } from "../src/overview";
 import type { PageCheck, StoredFinding } from "../src/types";
 
 const finding = (sectionId: string, heading: string | null, extra: Partial<StoredFinding> = {}): StoredFinding => ({
@@ -32,7 +32,7 @@ describe("summariseSpace", () => {
       title: "Spec",
       url: "https://x/wiki/3",
       checks: [
-        check("PAY-1", "2026-12-02T00:00:00Z", [finding("retry", "Retry policy"), finding("mon", "Monitoring", { quoteFound: false })]),
+        check("PAY-1", "2026-12-02T00:00:00Z", [finding("retry", "Retry policy"), finding("mon", "Monitoring", { quoteFound: false, suggestedText: "s" })]),
         check("PAY-7", "2026-12-05T00:00:00Z", [finding("retry", "Retry policy")]),
       ],
     },
@@ -61,5 +61,30 @@ describe("summariseSpace", () => {
     const o = summariseSpace(pages, true);
     expect(o.rows[1]!.sections).toEqual(["Introduction"]);
     expect(o.truncated).toBe(true);
+  });
+});
+
+describe("nextSearchPath", () => {
+  const expand = "metadata.properties.sentinel-findings";
+  it("is null at the end", () => {
+    expect(nextSearchPath(undefined, expand)).toBeNull();
+    expect(nextSearchPath("", expand)).toBeNull();
+  });
+  it("keeps a relative cursor link under /wiki", () => {
+    expect(nextSearchPath(`/rest/api/content/search?cql=x&cursor=abc&limit=50&expand=${expand}`, expand)).toBe(
+      `/wiki/rest/api/content/search?cql=x&cursor=abc&limit=50&expand=${expand}`,
+    );
+  });
+  it("accepts links that already start with /wiki or are absolute, and adds a dropped expand", () => {
+    expect(nextSearchPath("/wiki/rest/api/content/search?cql=x&cursor=abc", expand)).toBe(
+      "/wiki/rest/api/content/search?cql=x&cursor=abc&expand=metadata.properties.sentinel-findings",
+    );
+    expect(nextSearchPath("https://site.atlassian.net/wiki/rest/api/content/search?cursor=a&expand=x", expand)).toBe(
+      "/wiki/rest/api/content/search?cursor=a&expand=x",
+    );
+  });
+  it("refuses anything but the search path", () => {
+    expect(nextSearchPath("/rest/api/content/123?expand=x", expand)).toBeNull();
+    expect(nextSearchPath("/wiki/rest/api/user/current", expand)).toBeNull();
   });
 });

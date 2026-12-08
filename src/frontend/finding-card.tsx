@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Box, Button, Inline, Link, Lozenge, SectionMessage, Stack, Strike, Text, TextArea } from "@forge/react";
 import { call } from "./api";
+import { quoteBlocked, sameAsSuggestion } from "../findings";
 import type { StoredFinding } from "../types";
 
 interface Props {
@@ -17,8 +18,9 @@ interface Props {
 /** One outdated section: why, the evidence, current and suggested text, and Apply / Edit / Dismiss. */
 export function FindingCard({ pageId, issueKey, finding, onDone, siteUrl, pageTitle, pageUrl }: Props) {
   const [editing, setEditing] = useState(false);
-  // No suggestion (a "maybe outdated" finding): editing starts from the current text.
-  const startText = finding.suggestedText ?? finding.currentText;
+  const unverified = quoteBlocked(finding);
+  // No suggestion (a "maybe outdated" finding) or one whose quotes weren't found: editing starts from the current text.
+  const startText = unverified ? finding.currentText : (finding.suggestedText ?? finding.currentText);
   const [text, setText] = useState(startText);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,8 +40,9 @@ export function FindingCard({ pageId, issueKey, finding, onDone, siteUrl, pageTi
   };
 
   const evidence = (finding.evidence ?? []).filter(Boolean).slice(0, 2);
-  const unverified = finding.quoteFound === false;
-  const canApply = editing ? text.trim().length > 0 : Boolean(finding.suggestedText) && !unverified;
+  const canApply = editing
+    ? text.trim().length > 0 && !(unverified && sameAsSuggestion(text, finding.suggestedText))
+    : Boolean(finding.suggestedText) && !unverified;
 
   return (
     <Box padding="space.150" backgroundColor="elevation.surface.raised">
@@ -84,8 +87,8 @@ export function FindingCard({ pageId, issueKey, finding, onDone, siteUrl, pageTi
         {unverified && (
           <SectionMessage appearance="warning">
             <Text>
-              The quoted text wasn't found in this section, so the suggestion can't be applied as is. Check the
-              section: edit the fix and apply your own text, or dismiss it.
+              The quoted text wasn't found in this section, so the suggestion can't be applied. Check the section:
+              write your own correction with Edit and apply it, or dismiss the finding.
             </Text>
           </SectionMessage>
         )}

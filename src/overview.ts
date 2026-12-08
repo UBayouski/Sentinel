@@ -1,3 +1,4 @@
+import { quoteBlocked } from "./findings";
 import type { PageCheck } from "./types";
 
 // Pure helpers for the space overview (unit-tested, no Forge imports).
@@ -25,7 +26,7 @@ export interface OverviewRow {
 
 export interface SpaceOverview {
   rows: OverviewRow[];
-  /** Pages Sentinel checked that have no open findings. */
+  /** Pages Sentinel checked that have no open findings (fixed, dismissed or never outdated). */
   upToDate: number;
   /** Pages Sentinel never checked (no Jira issue led to them yet). */
   notChecked: number;
@@ -52,13 +53,25 @@ export function summariseSpace(pages: SpacePage[], truncated = false): SpaceOver
       pageId: p.id,
       title: p.title,
       ...(p.url ? { url: p.url } : {}),
-      sections: [...new Set(findings.map((f) => f.heading ?? "Introduction"))],
+      sections: [...new Set(findings.map((f) => f.heading || "Introduction"))],
       findings: findings.length,
       issues: [...new Set(findings.map((f) => f.issueKey))],
-      unverified: findings.filter((f) => f.quoteFound === false).length,
+      unverified: findings.filter((f) => quoteBlocked(f)).length,
       lastChecked: p.checks.map((c) => c.checkedAt).sort().at(-1) ?? "",
     });
   }
   rows.sort((a, b) => b.findings - a.findings || b.lastChecked.localeCompare(a.lastChecked));
   return { rows, upToDate, notChecked, scanned: pages.length, truncated };
+}
+
+/**
+ * The "next" link of a v1 content search as a path under /wiki, or null at the end. Only the search path is
+ * accepted (the link comes from Confluence, but is checked anyway), and the expand is added back if the link
+ * dropped it.
+ */
+export function nextSearchPath(link: string | undefined, expand: string): string | null {
+  if (!link) return null;
+  const path = link.replace(/^https?:\/\/[^/]+/, "").replace(/^\/wiki(?=\/)/, "");
+  if (!path.startsWith("/rest/api/content/search?")) return null;
+  return `/wiki${/[?&]expand=/.test(path) ? path : `${path}&expand=${encodeURIComponent(expand)}`}`;
 }

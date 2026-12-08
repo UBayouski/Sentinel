@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasRichContent, mergeFindings, prioritise, quotesFound } from "../src/findings";
+import { hasRichContent, mergeFindings, prioritise, quoteBlocked, quotesFound, sameAsSuggestion } from "../src/findings";
 import type { StoredFinding } from "../src/types";
 
 const finding = (sectionId: string, extra: Partial<StoredFinding> = {}): StoredFinding => ({
@@ -142,5 +142,28 @@ describe("quotesFound", () => {
   });
   it("doesn't count very short fragments", () => {
     expect(quotesFound(["3 times"], section)).toBe(false);
+  });
+});
+
+describe("quoteBlocked and sameAsSuggestion", () => {
+  const base = { status: "outdated" as const, suggestedText: "New text.", currentText: "Payments are retried 3 times with backoff.", evidence: ["Payments are retried 3 times"] };
+  it("blocks only outdated findings with a suggestion whose quotes weren't found", () => {
+    expect(quoteBlocked({ ...base, quoteFound: false })).toBe(true);
+    expect(quoteBlocked({ ...base, quoteFound: true })).toBe(false);
+    expect(quoteBlocked({ ...base, status: "uncertain", quoteFound: false })).toBe(false);
+    expect(quoteBlocked({ ...base, suggestedText: undefined, quoteFound: false })).toBe(false);
+  });
+  it("checks findings stored before the quote check existed", () => {
+    expect(quoteBlocked({ ...base })).toBe(false);
+    expect(quoteBlocked({ ...base, evidence: ["Payments are retried 5 times"] })).toBe(true);
+  });
+  it("treats the suggestion re-sent as edited text as the same text", () => {
+    expect(sameAsSuggestion("  new TEXT ", "New text.")).toBe(true);
+    expect(sameAsSuggestion("New text, checked by QA.", "New text.")).toBe(false);
+    expect(sameAsSuggestion("anything", undefined)).toBe(false);
+  });
+  it("matches quotes across double/single quote marks, a space before punctuation and [...] ellipses", () => {
+    expect(quotesFound(['the "retry" window , then'], "The 'retry' window, then stop.")).toBe(true);
+    expect(quotesFound(["Payments are retried [...] with backoff"], base.currentText)).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import api from "@forge/api";
 import { patchSection, splitSections } from "context-diff";
 import { getPage, updatePage } from "./confluence";
+import { quoteBlocked, sameAsSuggestion } from "./findings";
 import { hash } from "./hash";
 import { getPageCheck, removeFinding } from "./store";
 import { MAX_FIX_TEXT, issueKeyOf, pageIdOf, sectionIdOf } from "./validate";
@@ -48,8 +49,8 @@ export async function applyFinding(input: FixRequest): Promise<FixResult> {
     return { ok: false, reason: "This section was edited since the check. Re-run the check first." };
   }
   // Without a quote from the section, the suggestion may rest on something the page doesn't say: only a person's own text goes in.
-  if (!text?.trim() && finding.quoteFound === false) {
-    return { ok: false, reason: "The quotes behind this finding weren't found in the section, so it can't be applied as suggested. Check the section and apply your own text, or dismiss it." };
+  if (quoteBlocked(finding) && (!text?.trim() || sameAsSuggestion(text, finding.suggestedText))) {
+    return { ok: false, reason: "The quotes behind this finding weren't found in the section, so the suggestion can't be applied. Check the section and apply your own corrected text, or dismiss it." };
   }
   const replacement = text?.trim() ? text : finding.suggestedText;
   if (!replacement) return { ok: false, reason: "There is no suggested text for this section." };

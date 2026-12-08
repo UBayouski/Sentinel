@@ -37,7 +37,8 @@ function App() {
     try {
       const res = await call("getSpaceOverview");
       setError(res.error ?? null);
-      setOverview(res.overview ?? null);
+      // A failed refresh keeps the rows already shown.
+      if (res.overview) setOverview(res.overview);
     } catch {
       setError("Couldn't load the overview. Try again in a moment.");
     } finally {
@@ -84,18 +85,20 @@ function App() {
             <Text>{error}</Text>
           </SectionMessage>
         )}
-        {overview && (
-          <Inline space="space.100" alignBlock="center" shouldWrap>
-            <Lozenge appearance={overview.rows.length ? "removed" : "success"} isBold>
-              {overview.rows.length === 1 ? "1 page needs attention" : `${overview.rows.length} pages need attention`}
-            </Lozenge>
-            <Lozenge appearance="success">{`${overview.upToDate} checked and up to date`}</Lozenge>
-            <Lozenge>{`${overview.notChecked} not checked yet`}</Lozenge>
-            <Button appearance="subtle" isDisabled={loading} onClick={() => void load()}>
-              Refresh
-            </Button>
-          </Inline>
-        )}
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          {overview && (
+            <>
+              <Lozenge appearance={overview.rows.length ? "removed" : "success"} isBold>
+                {overview.rows.length === 1 ? "1 page needs attention" : `${overview.rows.length} pages need attention`}
+              </Lozenge>
+              <Lozenge appearance="success">{`${overview.upToDate} checked, no open findings`}</Lozenge>
+              <Lozenge>{`${overview.notChecked} not checked yet`}</Lozenge>
+            </>
+          )}
+          <Button appearance="subtle" isDisabled={loading} onClick={() => void load()}>
+            {loading ? "Refreshing..." : "Refresh"}
+          </Button>
+        </Inline>
         {overview?.truncated && (
           <SectionMessage appearance="information">
             <Text>{`This space is large: only the ${overview.scanned} most recently edited pages were read.`}</Text>
@@ -104,7 +107,7 @@ function App() {
         {overview && overview.rows.length > 0 && <DynamicTable head={head} rows={rows} rowsPerPage={20} />}
         {overview && overview.rows.length === 0 && !error && (
           <Text>
-            No outdated pages. Sentinel checks a page when a Jira issue it mentions or is linked to changes.
+            No open findings in this space. Sentinel checks a page when a Jira issue it mentions or is linked to changes.
           </Text>
         )}
       </Stack>

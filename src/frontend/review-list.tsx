@@ -4,6 +4,7 @@ import { router } from "@forge/bridge";
 import { call } from "./api";
 import type { PageCheck } from "../types";
 import { FindingCard } from "./finding-card";
+import { quoteBlocked } from "../findings";
 
 interface Props {
   checks: PageCheck[];
@@ -27,7 +28,7 @@ export function ReviewList({ checks, onChanged, showHeading = true, siteUrl, sho
 
   const items = checks.flatMap((c) => c.findings.map((f) => ({ check: c, finding: f })));
   // "Apply all" only covers plain sections with a suggestion; links, tables or panels need a look first.
-  const safe = items.filter(({ finding }) => finding.suggestedText && !finding.complex && finding.quoteFound !== false);
+  const safe = items.filter(({ finding }) => finding.suggestedText && !finding.complex && !quoteBlocked(finding));
 
   // The list shrinks as fixes are applied or dismissed: stay inside it.
   const at = Math.min(index, Math.max(items.length - 1, 0));

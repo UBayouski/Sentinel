@@ -73,10 +73,11 @@ export function normalizeQuote(s: string): string {
   return s
     .normalize("NFKC")
     .replace(/[‘’‚′]/g, "'")
-    .replace(/[“”„″]/g, '"')
+    .replace(/[“”„″"]/g, "'")
     .replace(/[‐-―−]/g, "-")
     .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, "")
     .replace(/\s+/g, " ")
+    .replace(/ ([,.;:!?)])/g, "$1")
     .trim()
     .toLowerCase();
 }
@@ -90,9 +91,24 @@ export function quotesFound(evidence: readonly string[] | undefined, sectionText
   const text = normalizeQuote(sectionText);
   return (evidence ?? []).some((q) => {
     const parts = normalizeQuote(q)
-      .split(/\.{3}|…/)
-      .map((p) => p.replace(/^["'\s]+/, "").replace(/^(?:[-*•]|\d+[.)])\s+/, "").replace(/["'\s.,;:!?]+$/, ""))
+      .split(/\[?(?:\.{3}|…)\]?/)
+      .map((p) => p.replace(/^['\s]+/, "").replace(/^(?:[-*•]|\d+[.)])\s+/, "").replace(/['\s.,;:!?]+$/, ""))
       .filter((p) => p.length > 0);
     return parts.length > 0 && parts.join("").length >= 8 && parts.every((p) => text.includes(p));
   });
+}
+
+/**
+ * Whether one-click Apply is blocked because no evidence quote was found in the section. Only "outdated"
+ * findings with a suggestion are checked: "maybe outdated" ones have no suggestion to apply. Findings stored
+ * before the check existed are checked here against the section text they were made from.
+ */
+export function quoteBlocked(f: Pick<StoredFinding, "status" | "suggestedText" | "quoteFound" | "evidence" | "currentText">): boolean {
+  if (f.status !== "outdated" || !f.suggestedText) return false;
+  return (f.quoteFound ?? quotesFound(f.evidence, f.currentText)) === false;
+}
+
+/** Whether a user's text is just the blocked suggestion again (ignoring case, spacing and punctuation). */
+export function sameAsSuggestion(text: string, suggestion: string | undefined): boolean {
+  return Boolean(suggestion) && normalizeQuote(text).replace(/[^\p{L}\p{N}]+/gu, "") === normalizeQuote(suggestion!).replace(/[^\p{L}\p{N}]+/gu, "");
 }
