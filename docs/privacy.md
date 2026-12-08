@@ -8,6 +8,7 @@ Stale Doc Sentinel ("the app") is an Atlassian Forge app for Jira and Confluence
 
 - **Jira issues:** when an issue is updated, the changed values of documentation-relevant fields (for example summary and description), the issue key, and the parent key. On request through the Doc Steward agent or MCP tools, the issue's current summary and description.
 - **Confluence pages:** the content of pages linked to the issue or mentioning its key, to find sections that disagree with the change.
+- **Space overview:** when someone opens the **Stale docs** page of a space, the app lists that space's pages (title and the findings already stored on them) as that person, so they only see pages they can view. Nothing new is stored.
 - **AI processing:** relevant page sections and the issue change are sent to Atlassian's Forge LLM service to judge which sections are outdated and to suggest replacement text. This processing happens within Atlassian's platform.
 
 ## What the app stores, and where
