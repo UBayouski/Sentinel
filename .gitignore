@@ -15,6 +15,7 @@ coverage/
 .env.*
 !.env.example
 scripts/.seed-state*.json
+scripts/testset-results.*.json
 
 # Logs
 *.log

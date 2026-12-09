@@ -5,7 +5,7 @@ Codegeist 2026 entry **Stale Doc Sentinel**. Its open-source core library, [`con
 | Path | What | Visibility |
 |---|---|---|
 | [`context-diff`](https://github.com/UBayouski/context-diff) (npm dependency) | Generic engine: ADF sections, change facts, prefilter, resolvers, LLM check runner | **Public** (Apache-2.0), own repo |
-| This repo (`manifest.yml`, `src/`, `test/`) | Forge app: Jira trigger, async worker, Forge LLM adapter, private prompt, storage, UI | Private |
+| This repo (`manifest.yml`, `src/`, `test/`) | Forge app: Jira trigger, async worker, Forge LLM adapter, prompt, storage, UI | **Public** (source available; no open-source licence) |
 
 Design doc: `../hackathon/codegeist-2026/sentinel-design.md`
 
@@ -22,6 +22,19 @@ Rovo agent "Doc Steward" → actions: find-stale-docs (GET), check-docs-now (TRI
 Storage: Forge KVS is **per installation** (Jira and Confluence installs don't share it), so findings live on the page as a content property that both can read. Jira's KVS only keeps an issue → pages index for the issue panel.
 
 The worker reads as the app. Users only see pages they can view, and fixes are written **as the user**, with a check that the section hasn't changed since it was analysed.
+
+## Measured
+
+A hand-made test set: 18 cases, each a Jira change and a linked Confluence page, with every section labelled before the run (`scripts/testset-cases.mjs`). One run on the production build, 2026-12-08:
+
+| | Result |
+|---|---|
+| Stale sections flagged as outdated | 18 of 21 |
+| False alarms on sections that should stay | 0 of 41 |
+| Findings whose quote was not found in the section (Apply blocked) | 1 |
+| Sections sent to the model | 49 of 81 |
+
+The 3 misses: two sections were skipped by the keyword prefilter (a section about SMS delivery, a permissions table) and one was judged "maybe outdated" at 0.5, below the 0.6 threshold. Limits: a small set we wrote ourselves, one run, short pages; AI results vary between runs. Raw results: `docs/testset-2026-12-08.json`. Run it yourself with `node scripts/testset.mjs --create`, `--change`, `--read`, `--delete`.
 
 ## Commands
 
